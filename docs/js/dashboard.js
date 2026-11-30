@@ -1,22 +1,30 @@
-/**
- * dashboard.js — EscuelaTEC10
- * Responsable: Equipo 1 (Dashboard)
- *
- * Lógica específica de pages/dashboard.html.
- * Se carga después de api.js y app.js (ahí están las funciones
- * compartidas, como showAlert()).
- */
-
 document.addEventListener("DOMContentLoaded", async () => {
   try {
-  if (!await prepararModulo('dashboard.ver')) return;
-  recargarModulo=cargarDatos;
-  initTeclaEspacioEnCards();
-  initBotonAlertas();
-  await cargarDatos();
-  const titulo=document.querySelector('.titulo');
-  if(titulo)titulo.append(action('Actualizar',cargarDatos,'secondary'));
-  }catch(e){mostrarEstado('error',e.message,true);}
+    if (!await prepararModulo('dashboard.ver')) return;
+    recargarModulo = cargarDatos;
+    initTeclaEspacioEnCards();
+    initBotonAlertas();
+    await cargarDatos();
+
+    const titulo = document.querySelector('.titulo');
+    if (titulo) {
+      const btnInd = document.createElement('button');
+      btnInd.type = 'button';
+      btnInd.className = 'btn btn--secondary';
+      btnInd.textContent = 'Actualizar Indicadores';
+      btnInd.addEventListener('click', actualizarIndicadores);
+
+      const btnMov = document.createElement('button');
+      btnMov.type = 'button';
+      btnMov.className = 'btn btn--secondary';
+      btnMov.textContent = 'Actualizar Movimientos';
+      btnMov.addEventListener('click', actualizarMovimientos);
+
+      titulo.append(btnInd, btnMov, action('Actualizar', cargarDatos, 'secondary'));
+    }
+  } catch (e) {
+    mostrarEstado('error', e.message, true);
+  }
 });
 
 // ---------------------------------------------------------------------------
@@ -29,21 +37,116 @@ const NOMBRES_COLECCION = {
   repuestos: "Repuestos",
   usuarios: "Usuarios",
   prestamos: "Préstamos",
+  dashboard: "Indicadores",
+  movimientos: "Movimientos",
 };
 
 /**
  * Consulta MariaDB a través de la API y avisa en pantalla si algo falló.
- * Un fallo (404, JSON inválido, sin red) NO se muestra como "0 registros":
- * las cards afectadas muestran "—" y hay un aviso con botón para reintentar.
+ * Conserva en memoria los últimos datos válidos por sección para tolerar fallos parciales.
  */
-// Solo contiene las últimas respuestas de MariaDB en memoria de esta página.
-let datosServidor={};
-const leerColeccionServidor=nombre=>datosServidor[nombre]??null;
-const TIPOS_MOVIMIENTO={ingreso:'Ingreso',egreso:'Egreso',prestamo:'Préstamo',devolucion:'Devolución'};
+let datosServidor = {};
+const leerColeccionServidor = (nombre) => datosServidor[nombre] ?? null;
+const TIPOS_MOVIMIENTO = { ingreso: 'Ingreso', egreso: 'Egreso', prestamo: 'Préstamo', devolucion: 'Devolución' };
+
+// Colecciones que no se pudieron cargar en el último intento
+let coleccionesFallidas = new Set();
+
+/**
+ * Actualiza de forma independiente los INDICADORES (cards, alertas y gráfico de préstamos).
+ * Si falla, conserva los datos previos si existían; si nunca cargaron, marca solo indicadores como fallidos.
+ */
+async function actualizarIndicadores() {
+  try {
+    const resumen = await api('dashboard');
+
+    // Actualizamos solo las claves de indicadores sin tocar 'movimientos'
+    datosServidor = {
+      ...datosServidor,
+      ...resumen,
+    };
+
+    // Limpiamos errores previos de indicadores
+    ['dashboard', 'herramientas', 'insumos', 'prestamos'].forEach((c) => coleccionesFallidas.delete(c));
+    coleccionesFallidas.delete('todas');
+
+    actualizarResumen();
+    renderAlertas();
+    renderGraficoPrestamos();
+    evaluarEstadoGlobal();
+  } catch (error) {
+    console.error('Error al actualizar indicadores:', error);
+    const hayDatosPrevios =
+      leerColeccionServidor('herramientas') !== null ||
+      leerColeccionServidor('insumos') !== null ||
+      leerColeccionServidor('prestamos') !== null;
+
+    if (!hayDatosPrevios) {
+      // Nunca se cargaron: mostramos "—" en las cards de indicadores
+      ['dashboard', 'herramientas', 'insumos', 'prestamos'].forEach((c) => coleccionesFallidas.add(c));
+      actualizarResumen();
+      renderAlertas();
+      renderGraficoPrestamos();
+    }
+    // Si YA había datos previos, NO pisamos datosServidor ni ponemos "—": se conservan en pantalla.
+    mostrarEstado('error', 'No se pudieron actualizar los indicadores. Se conservan los datos disponibles.', true);
+  }
+}
+
+/**
+ * Actualiza de forma independiente los MOVIMIENTOS recientes.
+ * Si falla, conserva los movimientos previos si existían en pantalla.
+ */
+async function actualizarMovimientos() {
+  try {
+    const movimientos = await api('movimientos');
+
+    // Actualizamos solo 'movimientos' sin tocar los indicadores
+    datosServidor = {
+      ...datosServidor,
+      movimientos,
+    };
+
+    coleccionesFallidas.delete('movimientos');
+    coleccionesFallidas.delete('todas');
+
+    renderMovimientos();
+    evaluarEstadoGlobal();
+  } catch (error) {
+    console.error('Error al actualizar movimientos:', error);
+    const hayDatosPrevios = Array.isArray(leerColeccionServidor('movimientos'));
+
+    if (!hayDatosPrevios) {
+      // Nunca se cargaron movimientos: mostramos fila de error en la tabla
+      coleccionesFallidas.add('movimientos');
+      renderMovimientos();
+    }
+    // Si YA había movimientos cargados, NO borramos la tabla: se conservan los registros visibles.
+    mostrarEstado('error', 'No se pudieron actualizar los movimientos. Se conservan los datos disponibles.', true);
+  }
+}
+
+/**
+ * Ejecuta ambas cargas en paralelo pero de forma totalmente independiente (allSettled).
+ * Un fallo en una consulta jamás cancela ni borra los datos de la otra.
+ */
 async function cargarDatos() {
- mostrarEstado('info','Cargando datos…');
- try{await actualizarPanel();limpiarEstado();}
- catch(e){datosServidor={};coleccionesFallidas=new Set(['todas']);actualizarResumen();renderMovimientos();renderAlertas();renderGraficoPrestamos();mostrarEstado('error',e.message,true);}
+  mostrarEstado('info', 'Cargando datos…');
+  await Promise.allSettled([
+    actualizarIndicadores(),
+    actualizarMovimientos(),
+  ]);
+  evaluarEstadoGlobal();
+}
+
+/** Limpia el banner superior solo si ninguna de las dos secciones tiene error activo. */
+function evaluarEstadoGlobal() {
+  const estadoContenedor = document.getElementById("estado-datos");
+  if (!estadoContenedor) return;
+  const hayErrorActual = estadoContenedor.querySelector(".estado-datos__msg--error");
+  if (coleccionesFallidas.size === 0 && !hayErrorActual) {
+    limpiarEstado();
+  }
 }
 
 function describirError(error) {
@@ -70,8 +173,11 @@ function mostrarEstado(tipo, texto, conReintento = false) {
     boton.type = "button";
     boton.classList.add("estado-datos__reintentar");
     boton.textContent = "Reintentar";
-    // Las colecciones que fallaron no se guardan, así que al recargar se vuelven a pedir
-    boton.addEventListener("click", () => window.location.reload());
+    // Reintenta sin recargar toda la página, conservando lo que ya funciona
+    boton.addEventListener("click", () => {
+      limpiarEstado();
+      cargarDatos();
+    });
     mensaje.appendChild(boton);
   }
 
@@ -87,22 +193,14 @@ function limpiarEstado() {
 // Resumen de las cards con datos reales (E1-04)
 // ---------------------------------------------------------------------------
 
-// Estados de préstamo que reconoce el Dashboard (campo "estado" de cada préstamo).
-// Define el orden, el texto y el color con que se muestran en el gráfico.
 const ESTADOS_PRESTAMO = [
   { clave: "activo", etiqueta: "Activos", color: "var(--primary)", clase: "azul" },
   { clave: "devuelto", etiqueta: "Devueltos", color: "var(--success)", clase: "verde" },
   { clave: "vencido", etiqueta: "Vencidos", color: "var(--danger)", clase: "rojo" },
 ];
 
-// Préstamos con un estado que no es ninguno de los de arriba (o sin estado)
 const ESTADO_OTROS = { clave: "otros", etiqueta: "Otros estados", color: "#9aa5ad", clase: "gris" };
 
-/**
- * Cuenta los préstamos por estado. Función pura. Ignora mayúsculas y espacios
- * ("Activo " cuenta como "activo"). Un estado desconocido o ausente va a "otros":
- * no se descarta ni se confunde con otro, para que la suma siempre dé el total.
- */
 function contarPrestamosPorEstado(listaPrestamos) {
   const conocidos = ESTADOS_PRESTAMO.map((estado) => estado.clave);
   const conteo = { activo: 0, devuelto: 0, vencido: 0, otros: 0, total: listaPrestamos.length };
@@ -116,25 +214,13 @@ function contarPrestamosPorEstado(listaPrestamos) {
   return conteo;
 }
 
-// Colecciones que no se pudieron cargar (las completa cargarDatos)
-let coleccionesFallidas = new Set();
-
-// Último resumen calculado (lo usa la card "Alertas" para avisar cuántas hay)
 let ultimoResumen = null;
 
 const esNumero = (valor) => typeof valor === "number" && Number.isFinite(valor);
 
-// Ignora elementos vacíos o que no sean objetos (datos sucios). Si no es una lista, null.
 const soloObjetos = (coleccion) =>
   Array.isArray(coleccion) ? coleccion.filter((item) => item && typeof item === "object") : null;
 
-/**
- * Clasifica los insumos según su stock. Función pura.
- * - agotados: stock en 0 (no hace falta un mínimo para saberlo)
- * - bajos: stock igual o menor al mínimo (solo si el mínimo está definido)
- * - sinMinimo: cuántos insumos no tienen stock mínimo (no se les puede evaluar "bajo")
- * - sinStock: cuántos no tienen el stock cargado (no se evalúan; null NO es 0)
- */
 function clasificarInsumos(listaInsumos) {
   return listaInsumos.reduce(
     (acumulado, insumo) => {
@@ -151,11 +237,7 @@ function clasificarInsumos(listaInsumos) {
 
 /**
  * Calcula los indicadores de las cards a partir de las colecciones.
- * Es una función pura: no toca el DOM ni localStorage.
- *
- * Cada colección puede ser una lista o null (= no disponible, ej: falló la carga).
- * Cada indicador es un número, o null cuando no hay datos para calcularlo:
- * null ≠ 0 ("no sé" no es lo mismo que "cero").
+ * Cada entrega/préstamo registrado cuenta como 1 operación (sin importar si incluye 2 o más ejemplares).
  */
 function calcularResumen({ herramientas = null, insumos = null, prestamos = null } = {}) {
   const listaHerramientas = soloObjetos(herramientas);
@@ -164,9 +246,19 @@ function calcularResumen({ herramientas = null, insumos = null, prestamos = null
 
   const estadoInsumos = listaInsumos ? clasificarInsumos(listaInsumos) : null;
 
-  // Sin ningún préstamo registrado todavía: dato pendiente (null), no "0 activos".
-  const prestamosActivos =
-    listaPrestamos ? listaPrestamos.filter(p=>['activo','vencido'].includes(p.estado)).length : null;
+  // Cuenta entregas/préstamos únicos (si una entrega tiene 2 ejemplares, sigue siendo 1 préstamo/entrega)
+  const idsUnicosPrestamos = new Set();
+  const prestamosActivos = listaPrestamos
+    ? listaPrestamos.filter((p) => {
+        if (!['activo', 'vencido'].includes(String(p.estado ?? '').trim().toLowerCase())) return false;
+        const idEntrega = p.prestamo_id ?? p.entrega_id ?? p.id;
+        if (idEntrega !== undefined && idEntrega !== null) {
+          if (idsUnicosPrestamos.has(idEntrega)) return false;
+          idsUnicosPrestamos.add(idEntrega);
+        }
+        return true;
+      }).length
+    : null;
 
   return {
     herramientas: listaHerramientas ? listaHerramientas.length : null,
@@ -177,7 +269,6 @@ function calcularResumen({ herramientas = null, insumos = null, prestamos = null
   };
 }
 
-/** Texto que leen los lectores de pantalla en lugar del número suelto de la card. */
 function describirMetrica(metrica, valor, resumen) {
   const plural = (n, singular, pluralTexto) => `${n} ${n === 1 ? singular : pluralTexto}`;
 
@@ -196,7 +287,6 @@ function describirMetrica(metrica, valor, resumen) {
     : base;
 }
 
-/** Escribe cada indicador en el <h2> de su card (data-metrica indica cuál es). */
 function renderResumen(resumen) {
   document.querySelectorAll(".cards .card[data-metrica]").forEach((card) => {
     const metrica = card.dataset.metrica;
@@ -209,7 +299,6 @@ function renderResumen(resumen) {
   });
 }
 
-/** Lee la última respuesta del servidor y actualiza las cards. */
 function actualizarResumen() {
   const leer = (nombre) =>
     coleccionesFallidas.has("todas") || coleccionesFallidas.has(nombre) ? null : leerColeccionServidor(nombre);
@@ -229,23 +318,14 @@ function actualizarResumen() {
 const MAX_MOVIMIENTOS = 5;
 const MAX_ALERTAS = 5;
 
-/** Devuelve el texto si es un texto no vacío; si no, null. */
 const textoONulo = (valor) => (typeof valor === "string" && valor.trim() ? valor.trim() : null);
-
-/** Texto para mostrar de un tipo de movimiento, o null si no es uno de los conocidos. */
 const etiquetaDeTipo = (tipo) => (Object.keys(TIPOS_MOVIMIENTO).includes(tipo) ? TIPOS_MOVIMIENTO[tipo] : null);
 
-/** "AAAA-MM-DD" con el día LOCAL (toISOString() usaría UTC y podría correrlo un día). */
 function aTextoDia(fecha) {
   const dos = (n) => String(n).padStart(2, "0");
   return `${fecha.getFullYear()}-${dos(fecha.getMonth() + 1)}-${dos(fecha.getDate())}`;
 }
 
-/**
- * Elige los movimientos más recientes, el más nuevo primero. Función pura.
- * Los que no tienen fecha o la tienen inválida van al final (no se descartan
- * ni se inventa una fecha).
- */
 function seleccionarMovimientosRecientes(movimientos, maximo = MAX_MOVIMIENTOS) {
   const lista = soloObjetos(movimientos);
   if (!lista) return [];
@@ -260,13 +340,12 @@ function seleccionarMovimientosRecientes(movimientos, maximo = MAX_MOVIMIENTOS) 
       if (a.hora === null && b.hora === null) return a.posicion - b.posicion;
       if (a.hora === null) return 1;
       if (b.hora === null) return -1;
-      return b.hora - a.hora || b.posicion - a.posicion; // empate: el cargado después primero
+      return b.hora - a.hora || b.posicion - a.posicion;
     })
     .slice(0, maximo)
     .map((item) => item.movimiento);
 }
 
-/** Celda de tabla. data-label lo usa el CSS de mobile para mostrar el título de la columna. */
 function crearCelda(etiqueta, contenido) {
   const celda = document.createElement("td");
   celda.dataset.label = etiqueta;
@@ -280,8 +359,6 @@ function crearFilaMovimiento(movimiento) {
 
   fila.appendChild(crearCelda("Elemento", textoONulo(movimiento.elemento) ?? "—"));
 
-  // Tipo: el color ayuda, pero el texto siempre está. Un tipo desconocido se muestra
-  // tal cual con estilo neutro (y nunca se usa como nombre de clase).
   const etiqueta = etiquetaDeTipo(movimiento.tipo);
   const insignia = document.createElement("span");
   insignia.classList.add("badge", etiqueta ? `badge--${movimiento.tipo}` : "badge--otro");
@@ -304,7 +381,6 @@ function crearFilaMovimiento(movimiento) {
   return fila;
 }
 
-/** Fila que ocupa todo el ancho para el estado vacío o de error. */
 function crearFilaMensaje(texto, tipo) {
   const fila = document.createElement("tr");
 
@@ -317,14 +393,12 @@ function crearFilaMensaje(texto, tipo) {
   return fila;
 }
 
-/** Dibuja la tabla de movimientos recientes a partir de la colección "movimientos". */
 function renderMovimientos() {
   const cuerpo = document.getElementById("movimientos-cuerpo");
   if (!cuerpo) return;
 
-  cuerpo.replaceChildren(); // se vuelve a dibujar completo: así no se duplican filas
+  cuerpo.replaceChildren();
 
-  // Un fallo de carga NO se muestra como "no hay movimientos"
   if (coleccionesFallidas.has("todas") || coleccionesFallidas.has("movimientos")) {
     cuerpo.appendChild(crearFilaMensaje("No se pudieron cargar los movimientos.", "error"));
     return;
@@ -346,10 +420,6 @@ function crearItemAlerta(texto, tipo) {
   return item;
 }
 
-/**
- * Dibuja la lista de alertas a partir de los insumos: agotados y por debajo del
- * mínimo. Usa la misma clasificación que la card "Alertas", así los números coinciden.
- */
 function renderAlertas() {
   const lista = document.getElementById("alertas-lista");
   const nota = document.getElementById("alertas-nota");
@@ -397,7 +467,6 @@ function renderAlertas() {
     lista.appendChild(item);
   }
 
-  // Sin mínimo no se puede saber si el stock es bajo: se avisa en vez de dar a entender "todo bien"
   if (nota && sinMinimo > 0) {
     nota.textContent =
       sinMinimo === 1
@@ -406,26 +475,10 @@ function renderAlertas() {
   }
 }
 
-/** Actualiza todo lo que depende de los datos: cards, movimientos y alertas. */
-async function actualizarPanel() {
-  const [resumen,movimientos]=await Promise.all([api('dashboard'),api('movimientos')]);
-  datosServidor={...resumen,movimientos};
-  coleccionesFallidas=new Set();
-  actualizarResumen();
-  renderMovimientos();
-  renderAlertas();
-  renderGraficoPrestamos();
-}
-
 // ---------------------------------------------------------------------------
 // Gráfico "Préstamos por estado" con datos reales (E1-13)
 // ---------------------------------------------------------------------------
 
-/**
- * Reparte 100 puntos entre las cantidades de forma que los porcentajes enteros
- * SIEMPRE sumen 100 (método del resto mayor). Redondear cada uno por separado
- * podría dar 99 o 101. Función pura.
- */
 function repartirPorcentajes(cantidades) {
   const total = cantidades.reduce((suma, cantidad) => suma + cantidad, 0);
   if (total === 0) return cantidades.map(() => 0);
@@ -442,15 +495,6 @@ function repartirPorcentajes(cantidades) {
   return porcentajes;
 }
 
-/**
- * Calcula cómo se reparten los préstamos por estado. Función pura.
- * Devuelve null si la colección no está disponible; con una colección vacía,
- * total 0 y sin gradiente (no hay nada que repartir: no se inventa un gráfico).
- *
- * segmentos: los 3 estados conocidos siempre (aunque valgan 0, es un dato real) y
- * "Otros estados" solo si hay alguno. gradiente: cadena para background, solo con
- * los tramos que tienen préstamos.
- */
 function calcularDistribucionPrestamos(prestamos) {
   const lista = soloObjetos(prestamos);
   if (!lista) return null;
@@ -467,7 +511,6 @@ function calcularDistribucionPrestamos(prestamos) {
     porcentaje: porcentajes[posicion],
   }));
 
-  // El tramo del círculo se mide con la proporción exacta, no con el porcentaje redondeado
   let acumulado = 0;
   const tramos = segmentos
     .filter((segmento) => segmento.cantidad > 0)
@@ -488,7 +531,6 @@ function crearItemLeyenda(texto, clase) {
   return item;
 }
 
-/** Dibuja el círculo y la leyenda a partir de la colección "prestamos". */
 function renderGraficoPrestamos() {
   const circulo = document.getElementById("grafico-circulo");
   const leyenda = document.getElementById("grafico-leyenda");
@@ -497,7 +539,7 @@ function renderGraficoPrestamos() {
 
   leyenda.replaceChildren();
   if (nota) nota.textContent = "";
-  circulo.style.removeProperty("--grafico"); // sin datos: el CSS muestra un anillo gris neutro
+  circulo.style.removeProperty("--grafico");
 
   const prestamos =
     coleccionesFallidas.has("todas") || coleccionesFallidas.has("prestamos") ? null : leerColeccionServidor("prestamos");
@@ -517,7 +559,7 @@ function renderGraficoPrestamos() {
   distribucion.segmentos.forEach((segmento) => {
     const item = document.createElement("li");
 
-    const punto = document.createElement("span"); // el color acompaña al texto, no lo reemplaza
+    const punto = document.createElement("span");
     punto.classList.add("b", segmento.clase);
     punto.setAttribute("aria-hidden", "true");
 
@@ -533,24 +575,14 @@ function renderGraficoPrestamos() {
 // ---------------------------------------------------------------------------
 // Interacción en las cards (E1-06)
 // ---------------------------------------------------------------------------
-//
-// Herramientas, Insumos y Préstamos: el <a class="card__enlace"> del pie se estira
-// con CSS sobre toda la card. Es un link de verdad, así que el clic, Enter, el clic
-// con botón del medio y "abrir en pestaña nueva" funcionan sin JavaScript.
-// Alertas no tiene página propia: es un <button> que lleva al panel de alertas.
 
-/**
- * Los links se activan con Enter pero no con la barra espaciadora (que hace bajar
- * la página). Se la agregamos para que las cards respondan como un botón:
- * Enter y Espacio.
- */
 function initTeclaEspacioEnCards() {
   document.querySelectorAll(".cards a.card__enlace").forEach((enlace) => {
     enlace.addEventListener("keydown", (evento) => {
       const conModificador = evento.ctrlKey || evento.metaKey || evento.altKey || evento.shiftKey;
       if (evento.key !== " " || evento.repeat || conModificador) return;
 
-      evento.preventDefault(); // sin esto la página baja al apretar Espacio
+      evento.preventDefault();
       enlace.click();
     });
   });
@@ -558,11 +590,6 @@ function initTeclaEspacioEnCards() {
 
 let temporizadorResaltado = null;
 
-/**
- * Card "Alertas": lleva el foco al panel de alertas, lo resalta un momento y
- * avisa con showAlert() cuántas hay. Al ser un <button>, Enter y Espacio
- * funcionan solos.
- */
 function irAlDetalleDeAlertas() {
   const panel = document.getElementById("alertas-panel");
   const cantidad = ultimoResumen ? ultimoResumen.alertas : null;
