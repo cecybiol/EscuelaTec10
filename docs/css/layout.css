@@ -452,3 +452,38 @@ body {
     font-size: 16px;
   }
 }
+@media (max-width: 768px) {
+  header {
+    padding: 12px 16px;
+    gap: 8px;
+    flex-wrap: nowrap;
+  }
+
+  header .logo {
+    flex: 1;
+    min-width: 0;
+  }
+
+  header .logo h2 {
+    font-size: 1.15rem;
+    line-height: 1.2;
+  }
+
+  header .logo span {
+    font-size: 0.72rem;
+    line-height: 1.2;
+    display: block;
+  }
+
+  header .navbar-toggle,
+  header .perfil {
+    flex-shrink: 0;
+    margin: 0;
+  }
+
+  header .perfil {
+    width: 34px;
+    height: 34px;
+    font-size: 16px;
+  }
+}
