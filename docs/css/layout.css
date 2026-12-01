@@ -397,3 +397,58 @@ body {
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: 1rem;
 }
+/* ==========================================================================
+   AJUSTE DE HEADER SOLO PARA VISTA MÓVIL
+   ========================================================================== */
+@media (max-width: 768px) {
+  header {
+    padding: 12px 16px;
+    gap: 10px;
+    flex-wrap: nowrap;
+  }
+
+  /* Bloque izquierdo: ícono + EscuelaTec + subtítulo */
+  header .logo {
+    flex: 1;
+    min-width: 0; /* Permite que el texto se encoja y no empuje los botones */
+    gap: 10px;
+  }
+
+  header .logo-mark {
+    width: 34px;
+    height: 34px;
+    font-size: 16px;
+  }
+
+  header .logo h2,
+  header .logo strong {
+    font-size: 1.15rem;
+    line-height: 1.2;
+    margin: 0;
+  }
+
+  header .logo p,
+  header .logo span,
+  header .logo small {
+    font-size: 0.72rem;
+    line-height: 1.25;
+    margin-top: 2px;
+    display: block;
+  }
+
+  /* Bloque derecho: menú hamburguesa + perfil */
+  header .header-actions {
+    flex-shrink: 0;
+    gap: 8px;
+  }
+
+  header .navbar-toggle {
+    padding: 8px 10px;
+  }
+
+  header .perfil {
+    width: 34px;
+    height: 34px;
+    font-size: 16px;
+  }
+}
