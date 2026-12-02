@@ -4,8 +4,14 @@ require_once __DIR__.'/lector_qr.php';
 $codigo=codigoDeEtiqueta(texto($_GET,'codigo',2048));
 $e=ejemplarPorQR($codigo);
 if(!$e){
- if(consulta('SELECT id FROM objetos WHERE id=? AND activo=1',[$codigo])->fetch())responder(['error'=>'Este QR identifica el catálogo. Escaneá el QR de la unidad física que se presta'],409);
- responder(['error'=>'No se encontró un ejemplar con ese QR. Verificá su ID o vinculá la etiqueta en Herramientas → Ejemplares / QR'],404);
+ $ficha=consulta('SELECT id,nombre,modo_control FROM objetos WHERE id=? AND activo=1',[$codigo])->fetch();
+ if(!$ficha)responder(['error'=>'Código sin coincidencia en el inventario activo: '.$codigo],404);
+ if($ficha['modo_control']==='cantidad')responder(['error'=>$ficha['nombre'].' se controla por cantidad. Registrá su entrega en Insumos → Ingreso / egreso.'],409);
+ $unidades=consulta("SELECT id FROM detalle_objeto WHERE objeto_id=? AND estado<>'baja' ORDER BY id LIMIT 2",[$ficha['id']])->fetchAll();
+ if(!$unidades)responder(['error'=>$ficha['nombre'].' no tiene ejemplares activos. Revisá la ficha en Herramientas.'],409);
+ if(count($unidades)>1)responder(['error'=>$ficha['nombre'].' tiene varios ejemplares activos. Seleccioná el ID de la unidad física o escaneá su etiqueta individual.'],409);
+ $e=ejemplarPorQR($unidades[0]['id']);
+ if(!$e)responder(['error'=>'Cambió el inventario. Actualizá la lista y volvé a escanear.'],409);
 }
 
 if((int)$e['prestado']===1)responder(['error'=>'El ejemplar '.$e['id'].' ya está prestado. Registrar su devolución antes de volver a entregarlo'],409);

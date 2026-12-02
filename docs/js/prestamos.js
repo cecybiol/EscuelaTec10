@@ -68,8 +68,13 @@ document.addEventListener('DOMContentLoaded',()=>run(async()=>{
    else if(!datos.unidades.length){
     ayuda.textContent=!d.ejemplares?'No hay ejemplares físicos registrados. Crear una ficha no crea sus unidades: agregalas en Herramientas → Ejemplares / QR.':`No hay ejemplares disponibles: ${d.pendientes} pendientes de revisión, ${d.prestados} prestados, ${d.en_reparacion} en reparación y ${d.baja} de baja.`;
    }else ayuda.textContent=`${datos.unidades.length} ejemplar(es) disponible(s). Elegí el solicitante y escaneá cada QR. También podés seleccionar las unidades de la lista con Ctrl o Cmd. La cantidad se calcula según la selección.`;
+   if(datos.unidades.length){
+    ayuda.textContent=datos.unidades.length+' disponibles de '+d.ejemplares+' ejemplares físicos. Pendientes: '+d.pendientes+' · Prestados: '+d.prestados+' · En reparación: '+d.en_reparacion+' · De baja: '+d.baja+'.';
+   }
+   ayuda.append(' Los insumos por cantidad se entregan mediante un egreso de stock.');
    if(datos.revision.length)acciones.append(action('Revisar ejemplares pendientes',revisarEjemplar,'btn-secondary'));
-   if(puede('objetos.ver')&&!datos.unidades.length)acciones.append(action('Abrir Herramientas',()=>location.assign('herramientas.html'),'btn-secondary'));
+   if(puede('objetos.ver'))acciones.append(action('Abrir Herramientas',()=>location.assign('herramientas.html'),'btn-secondary'));
+   if(puede('objetos.ver'))acciones.append(action('Abrir Insumos',()=>location.assign('insumos.html'),'btn-secondary'));
   }catch(e){opciones=null;solicitante.replaceChildren(new Option('No se pudieron cargar los solicitantes',''));ayuda.textContent='No se pudieron consultar las opciones del préstamo.';informar(e.message,'error');throw e;}
   finally{cargando=false;solicitante.disabled=!opciones?.solicitantes.length;item.disabled=!opciones?.unidades.length;actualizarBoton();}
  }
