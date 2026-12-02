@@ -3,7 +3,8 @@ function codigoDeEtiqueta($codigo){
 // Las etiquetas pueden contener el ID directamente o el enlace de una ficha de ejemplar.
 if(preg_match('~^https?://~i',$codigo)){
  $url=parse_url($codigo);$query=[];parse_str($url['query']??'',$query);
- $extraido=$query['id']??$query['ejemplar_id']??$query['unidad']??$query['codigo']??null;
+ $query=array_change_key_case($query,CASE_LOWER);
+ $extraido=$query['id']??$query['ejemplar_id']??$query['unidad']??$query['codigo']??$query['qr']??null;
  if(!is_string($extraido)||$extraido==='')responder(['error'=>'El enlace QR no identifica un ejemplar. Vinculá su código en Herramientas → Ejemplares / QR'],400);
  $codigo=trim($extraido);
 }

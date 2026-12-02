@@ -37,13 +37,7 @@ document.addEventListener('DOMContentLoaded',()=>run(async()=>{
   if(!solicitante.value)throw new Error('Primero seleccioná el usuario que recibe el préstamo.');
   escaneando=true;actualizarBoton();
   try{
-  let codigoLimpio=String(codigo??'').trim();
-  if(codigoLimpio.startsWith('http://')||codigoLimpio.startsWith('https://')){
-   try{
-    const url=new URL(codigoLimpio);
-    codigoLimpio=url.searchParams.get('id')||url.searchParams.get('codigo')||url.searchParams.get('qr')||codigoLimpio;
-   }catch(_){}
-  }
+  const codigoLimpio=codigoDesdeEtiqueta(codigo);
   const {ejemplar:u}=await api('prestamo_qr',{params:{codigo:codigoLimpio}});
   const idStr=String(u.id);
   if(seleccionadas().includes(idStr)){informar('El ejemplar '+idStr+' ya está seleccionado.');return;}

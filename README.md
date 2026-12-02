@@ -122,3 +122,13 @@ La cámara requiere HTTPS o localhost y permiso del navegador. En una PC de la r
 Validación: 52 controles HTTP pasaron en PHP 8.4 y MariaDB 11.8 sobre una base descartable. Cubren apertura idempotente, recuento entero, bajas explícitas, revisión, bloqueo de apertura tras movimientos/préstamos, códigos y enlaces QR, etiquetas duplicadas, permisos limitados, préstamo y devolución. La base escolar y su configuración privada no se modificaron.
 
 En navegador se comprobó el recuento de 2 a 3 ejemplares conservando HER-020-1 y HER-020-2, habilitación por revisión expresa, saldo de insumo con unidad de medida, bloqueo de escaneo sin solicitante, agregado de dos unidades por código y foto QR, rechazo del escaneo repetido, registro del préstamo y devolución parcial. Las cinco hojas CSS originales y el cuerpo HTML de los cinco módulos permanecen iguales a la versión estudiantil (con la corrección previa del logo de Insumos). La cámara física queda pendiente de prueba en el dispositivo de exposición.
+
+### Etiquetas impresas con la ruta en mayúsculas
+
+Si la cámara del teléfono abre directamente `/INVENTARIO/PAGES/QR.HTML?ID=HER-019`, Apache debe dirigir esa ruta a la página publicada. Para la instalación bajo `/inventario/`, agregar al VirtualHost HTTPS existente:
+
+```apache
+RedirectMatch 302 "^/INVENTARIO/PAGES/QR[.]HTML$" "/inventario/pages/qr.html"
+```
+
+La redirección conserva la consulta. Verificar la configuración de Apache antes de recargar. Al escanear dentro de Consultar QR o Préstamos, la aplicación extrae el identificador directamente.
