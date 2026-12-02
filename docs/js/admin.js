@@ -21,12 +21,72 @@ console.log({
 });
 
 
+// Permisos fijos (no modificables) por rol
+const PERMISOS_POR_ROL = {
+  administrador: {
+    usuarios: true,
+    prestamos: true,
+    insumos: true,
+    reportes: true
+  },
+  admin: {
+    usuarios: true,
+    prestamos: true,
+    insumos: true,
+    reportes: true
+  },
+  profesor: {
+    usuarios: false,
+    prestamos: true,
+    insumos: true,
+    reportes: true
+  },
+  docente: {
+    usuarios: false,
+    prestamos: true,
+    insumos: true,
+    reportes: true
+  },
+  alumno: {
+    usuarios: false,
+    prestamos: true,
+    insumos: false,
+    reportes: true
+  }
+};
+
+function actualizarPermisosPorRol(rolValor) {
+  const checkboxes = document.querySelectorAll('.panel-permisos .permisos input[type="checkbox"]');
+  if (checkboxes.length < 4) return;
+
+  const claveRol = (rolValor || '').toLowerCase().trim();
+  const permisos = PERMISOS_POR_ROL[claveRol] || {
+    usuarios: false,
+    prestamos: false,
+    insumos: false,
+    reportes: false
+  };
+
+  checkboxes[0].checked = permisos.usuarios;
+  checkboxes[1].checked = permisos.prestamos;
+  checkboxes[2].checked = permisos.insumos;
+  checkboxes[3].checked = permisos.reportes;
+
+  checkboxes.forEach((chk) => {
+    chk.disabled = true;
+  });
+}
+
+
 // Selector de rol
 const selectorRol = document.getElementById('selectorRol');
 
 if (selectorRol) {
+  actualizarPermisosPorRol(selectorRol.value);
+
   selectorRol.addEventListener('change', (e) => {
     console.log('Rol seleccionado:', e.target.value);
+    actualizarPermisosPorRol(e.target.value);
   });
 }
 
@@ -342,6 +402,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       roles.forEach(rol => {
           selectorRol.add(new Option(rol.nombre, rol.id));
       });
+
+      actualizarPermisosPorRol(selectorRol.value);
 
   } catch (error) {
       showAlert(error.message, 'error');

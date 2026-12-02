@@ -68,4 +68,4 @@ function existe(string $tabla,string $id): void {
  // tabla siempre proviene de constantes del servidor.
  if (!consulta("SELECT id FROM $tabla WHERE id=? AND activo=1",[$id])->fetch()) responder(['error'=>'Registro no encontrado'],404);
 }
-function idNuevo(string $prefijo): string {return $prefijo.'-'.bin2hex(random_bytes(8));}
+function idNuevo(string $prefijo):string {return $prefijo.'-'.bin2hex(random_bytes(8));}

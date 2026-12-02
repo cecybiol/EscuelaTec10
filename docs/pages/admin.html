@@ -7,9 +7,8 @@
 
     <!-- Archivos JavaScript -->
     <script src="../js/app.js" defer></script>
-    <script src="../js/storage.js" defer></script>
+    <script src="../js/api.js" defer></script>
     <script src="../js/admin.js" defer></script>
-    <script src="../js/cargadatos.js" defer></script>
 
     <!-- Archivo CSS -->
     <!-- Íconos (FontAwesome) -->
@@ -157,15 +156,15 @@
             <label for="selectorRol">Rol:</label>
             <select id="selectorRol">
                 <option value="administrador">Administrador</option>
-                <option value="docente">Docente</option>
+                <option value="profesor">Profesor</option>
                 <option value="alumno">Alumno</option>
             </select>
 
             <div class="permisos">
-                <label><input type="checkbox" checked> Gestionar usuarios</label>
-                <label><input type="checkbox" checked> Gestionar préstamos</label>
-                <label><input type="checkbox" checked> Gestionar insumos</label>
-                <label><input type="checkbox"> Ver reportes</label>
+                <label><input type="checkbox" checked disabled> Gestionar usuarios</label>
+                <label><input type="checkbox" checked disabled> Gestionar préstamos</label>
+                <label><input type="checkbox" checked disabled> Gestionar insumos</label>
+                <label><input type="checkbox" checked disabled> Ver reportes</label>
             </div>
         </section>
 
