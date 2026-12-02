@@ -17,7 +17,7 @@ document.addEventListener('DOMContentLoaded',()=>run(async()=>{
    const tr=document.createElement('tr');tr.innerHTML=`<td><strong>${esc(i.nombre)}</strong><br><small>${esc(i.id)}</small></td><td>${esc(i.categoria)}</td><td>${esc(i.stock??'Sin saldo')} ${esc(i.unidad??'(sin unidad definida)')}</td><td><span class="status-tag tag-${estadoClase(i)}">${esc(i.obtenerEstado())}</span></td><td></td>`;
    const td=tr.lastElementChild;if(puede('objetos.editar'))td.append(action('Editar',()=>editarFichaCantidad(i),'btn-sm'));
    if(puede('stock.mover')&&i.modo_control==='cantidad')td.append(action('Stock inicial',()=>establecerStockInicial(i),'btn-sm'),action('Ingreso / egreso',()=>stock(i),'btn-sm'));
-   if(puede('stock.mover')&&i.modo_control==='cantidad'){
+   if(puede('objetos.ver')&&i.modo_control==='cantidad'){
     const btnHistorial = document.createElement('button');
     btnHistorial.type = 'button';
     btnHistorial.textContent = 'Historial';
@@ -26,7 +26,7 @@ document.addEventListener('DOMContentLoaded',()=>run(async()=>{
     td.append(btnHistorial);
 }
    td.append(action('QR',()=>verFichaQR(i.id),'btn-sm'));
-   if(puede('objetos.baja'))td.append(action('Dar de baja',async()=>{if(confirm('¿Dar de baja '+i.nombre+'?')){await eliminarObjeto(i.id);await cargarInsumos();}},'btn-sm'));
+   if(puede('objetos.baja'))td.append(action('Dar de baja',async()=>{if(confirm('¿Dar de baja '+i.nombre+' ('+i.id+')? La ficha dejará de aparecer en el inventario activo.')){await eliminarObjeto(i.id);await cargarInsumos();}},'btn-sm'));
    tbody.append(tr);
   });
   if(!visibles.length){const td=tbody.insertRow().insertCell();td.colSpan=5;td.textContent='Sin registros';}
@@ -39,7 +39,23 @@ document.addEventListener('DOMContentLoaded',()=>run(async()=>{
   const alertas=$('.alerts-list');alertas.replaceChildren();const alertBadge=$('.alerts-container h3 .badge');if(alertBadge)alertBadge.textContent=agotados.length+bajos.length;
   [...agotados,...bajos].forEach(i=>{const div=document.createElement('div');div.className='alert-item '+(i.stock===0?'alert-critical':'alert-warning');div.innerHTML=`<div class="alert-content"><p><strong>${esc(i.nombre)}:</strong> ${esc(i.obtenerEstado())} · ${esc(i.stock)} ${esc(i.unidad??'(sin unidad)')}${i.stockMinimo===null?'':' / mínimo '+esc(i.stockMinimo)}</p></div>`;alertas.append(div);});if(!agotados.length&&!bajos.length)alertas.textContent='Sin alertas de stock. Los artículos sin mínimo definido no se evalúan como stock bajo.';
  }
- async function cargarInsumos(){try{listaInsumos=[...await listarObjetos('insumo'),...await listarObjetos('repuesto')].map(i=>new Insumo(i));renderizar();actualizarSelectorStock();}catch(e){tbody.replaceChildren();const td=tbody.insertRow().insertCell();td.colSpan=5;td.textContent=e.message;document.querySelectorAll('.metrics-grid h2').forEach(el=>el.textContent='—');$('.products-grid').replaceChildren();$('.alerts-list').replaceChildren();throw e;}}
+ const avisoCarga=document.createElement('p');
+ avisoCarga.setAttribute('role','status');
+ tbody.closest('table').before(avisoCarga);
+ async function cargarInsumos(){
+  const tipos=['insumo','repuesto'];
+  const resultados=await Promise.allSettled(tipos.map(tipo=>listarObjetos(tipo)));
+  const faltantes=tipos.filter((tipo,indice)=>resultados[indice].status==='rejected');
+  listaInsumos=resultados.flatMap(r=>r.status==='fulfilled'?r.value:[]).map(i=>new Insumo(i));
+  renderizar();
+  actualizarSelectorStock();
+  avisoCarga.replaceChildren();
+  if(faltantes.length){
+   avisoCarga.append('Carga incompleta de '+faltantes.join(' y ')+'. ',action('Reintentar',cargarInsumos,'btn-sm'));
+   document.querySelectorAll('.metrics-grid h2').forEach(el=>el.textContent='—');
+   if(!listaInsumos.length)tbody.rows[0].cells[0].textContent='Inventario incompleto';
+  }
+ }
  $('#btn-nuevo-insumo').hidden=!puede('objetos.crear');$('#btn-nuevo-insumo').addEventListener('click',()=>editarFichaCantidad());$('#search-insumos').addEventListener('input',renderizar);
  $('.table-header .btn-secondary').addEventListener('click',()=>{const categorias=[...new Set(listaInsumos.map(i=>i.categoria))].sort();modal('Filtrar inventario',select('categoria','Categoría',[['','Todas'],...categorias.map(c=>[c,c])],categoria),async d=>{categoria=d.categoria;renderizar();});});
 
