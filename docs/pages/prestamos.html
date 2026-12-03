@@ -87,72 +87,16 @@
                 >
             </div>
 
-            <!-- LECTOR QR -->
             <div class="form-group">
-
-                <h3>
-                    <i class="fa-solid fa-qrcode"></i>
-                    Escanear herramientas
-                </h3>
-
-                <p>
-                    Escaneá el código QR de cada herramienta para agregarla
-                    automáticamente al préstamo.
-                </p>
-
-                <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
-
-                    <button type="button" id="btn-camara">
-                        <i class="fa-solid fa-camera"></i>
-                        Usar cámara
-                    </button>
-
-                    <button type="button" id="btn-detener" disabled>
-                        <i class="fa-solid fa-stop"></i>
-                        Detener cámara
-                    </button>
-
-                </div>
-
-                <div
-                    id="lector-qr"
-                    style="width:100%;max-width:500px;margin:15px auto;"
-                ></div>
-
-                <p id="estado-lector" aria-live="polite">
-                    Cámara apagada.
-                </p>
-
-            </div>
-
-            <!-- AGREGAR QR MANUALMENTE -->
-            <div class="form-group">
-
-                <label for="codigo-qr">Agregar por código QR:</label>
-
-                <div style="display:flex;gap:8px;flex-wrap:wrap;">
-
-                    <input
-                        type="text"
-                        id="codigo-qr"
-                        class="input"
-                        placeholder="Ejemplo: HER-009-2"
-                        style="flex:1;min-width:180px;"
-                    >
-
-                    <button type="button" id="btn-agregar-qr">
-                        <i class="fa-solid fa-plus"></i>
-                        Agregar
-                    </button>
-
-                </div>
-
+                <label for="catalogo">Inventario por categoría</label>
+                <select id="catalogo" class="input"><option value="">Elegir artículo…</option></select>
+                <p id="detalle-catalogo" role="status"></p>
             </div>
 
             <!-- HERRAMIENTAS SELECCIONADAS -->
             <div class="form-group">
 
-                <label for="item">Herramientas seleccionadas:</label>
+                <label for="item">Unidades disponibles para seleccionar:</label>
 
                 <select
                     id="item"
@@ -209,7 +153,7 @@
     <!-- HISTORIAL -->
     <section class="card">
 
-        <h3>Préstamos Activos</h3>
+        <h3>Historial de préstamos</h3>
 
         <label for="buscar-prestamo">
             Buscar préstamo:
