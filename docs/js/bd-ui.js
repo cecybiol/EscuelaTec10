@@ -24,7 +24,7 @@ function modal(title,html,onSave){
 }
 async function prepararModulo(permiso){
  const s=await comprobarSesion();if(!s)return false;
- const permisosMenu={'dashboard.html':'dashboard.ver','herramientas.html':'objetos.ver','insumos.html':'objetos.ver','prestamos.html':'prestamos.ver','admin.html':'usuarios.gestionar'};
+ const permisosMenu={'dashboard.html':'dashboard.ver','herramientas.html':'objetos.ver','insumos.html':'objetos.ver','qr.html':'objetos.ver','prestamos.html':'prestamos.ver','admin.html':'usuarios.gestionar'};
  document.querySelectorAll('body > header .navbar-menu a').forEach(a=>{const file=new URL(a.href).pathname.split('/').pop();if(permisosMenu[file])a.hidden=!puede(permisosMenu[file]);});
  const abrirSesion=()=>{
   modal(s.usuario.alias,`<p>Rol: ${esc(s.usuario.rol)}</p><div id="bd-session-actions"></div>`,null);

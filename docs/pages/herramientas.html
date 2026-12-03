@@ -27,56 +27,22 @@
 <script defer src="../vendor/qrcode.js"></script>
 <script defer src="../js/bd-ui.js"></script>
 <script defer src="../js/herramientas.js"></script>
+<link rel="stylesheet" href="../css/menu.css">
 </head>
 <body>
 
   <!-- ================================================
         HEADER ÚNICO GLOBAL DE LA APLICACIÓN
   ================================================ -->
-  <header >
-        <div class="logo">
+  <header id="et10-menu"></header>
 
-            <div class="logo-mark"><i class="fa-solid fa-graduation-cap" aria-hidden="true"></i></div>
+  <!-- ================================================
+       VISTA 1: LISTA DE HERRAMIENTAS
+  ================================================ -->
+  <main id="vista-lista">
 
-            <div>
-
-                <h2>EscuelaTec</h2>
-                <span>Sistema Integral de Gestión Escolar</span>
-
-            </div>
-
-        </div>
-
-        <button class="navbar-toggle" aria-label="Abrir menú" aria-expanded="false">
-            <i class="fa-solid fa-bars" aria-hidden="true"></i>
-        </button>
- <nav class="navbar-menu">
-
-             <a href="dashboard.html">
-                <i class="fa-solid fa-chart-line" aria-hidden="true"></i>
-                Dashboard
-            </a>
-
-            <a href="herramientas.html" aria-current="page">
-                <i class="fa-solid fa-screwdriver-wrench" aria-hidden="true"></i>
-                Herramientas
-            </a>
-
-            <a href="insumos.html">
-                <i class="fa-solid fa-box" aria-hidden="true"></i>
-                Insumos
-            </a>
-
-            <a href="prestamos.html">
-                <i class="fa-solid fa-handshake" aria-hidden="true"></i>
-                Préstamos
-            </a>
-
-            <a href="admin.html">
-                <i class="fa-solid fa-gear" aria-hidden="true"></i>
-                Administración
-            </a>
-        <div class="buscador">
+  <section id="herramientas">
+<div class="buscador">
           <label for="input-buscar" class="sr-only">Buscar herramienta</label>
           <input
             type="search"
@@ -93,7 +59,6 @@
           </button>
         </div>
 
-      </div>
       <!-- Contenedor principal para posicionar el dropdown correctamente -->
  <div class="contenedor-filtros">
   
@@ -123,15 +88,7 @@
 
        </div>
 
-        </nav>
-  </header>
 
-  <!-- ================================================
-       VISTA 1: LISTA DE HERRAMIENTAS
-  ================================================ -->
-  <main id="vista-lista">
-
-  <section id="herramientas">
 
     <!-- Barra de acciones (solo para el botón) -->
     <div class="herramientas-acciones">
