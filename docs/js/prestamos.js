@@ -20,14 +20,23 @@ document.addEventListener('DOMContentLoaded',()=>run(async()=>{
  const mensaje=document.createElement('p');mensaje.id='prestamos-mensaje';mensaje.setAttribute('role','status');mensaje.setAttribute('aria-live','polite');form.prepend(mensaje);
  function informar(texto,tipo='info'){mensaje.textContent=texto;mensaje.className='estado-datos__msg estado-datos__msg--'+(tipo==='error'?'error':'info');}
  function actualizarBoton(){registrar.disabled=!puedeCrear||cargando||guardando||escaneando||!opciones?.unidades.length||!opciones?.solicitantes.length||!solicitante.value||!seleccionadas().length;}
+ let seleccionPersistente=new Set();
  const seleccionadas=()=>[...item.selectedOptions].map(o=>o.value).filter(Boolean);
- item.addEventListener('change',()=>{cantidad.value=seleccionadas().length;actualizarBoton();});
- item.addEventListener('mousedown', e => {
-  if (e.target.tagName === 'OPTION' && !item.disabled) {
+ item.addEventListener('mousedown',e=>{
+  if(e.target.tagName==='OPTION'&&!item.disabled){
    e.preventDefault();
-   e.target.selected = !e.target.selected;
-   item.dispatchEvent(new Event('change'));
+   const val=String(e.target.value);
+   if(seleccionPersistente.has(val))seleccionPersistente.delete(val);
+   else seleccionPersistente.add(val);
+   [...item.options].forEach(o=>{o.selected=seleccionPersistente.has(String(o.value));});
+   cantidad.value=seleccionadas().length;
+   actualizarBoton();
   }
+ });
+ item.addEventListener('change',()=>{
+  seleccionPersistente=new Set(seleccionadas());
+  cantidad.value=seleccionadas().length;
+  actualizarBoton();
  });
  solicitante.addEventListener('change',actualizarBoton);
  form.closest('section').hidden=!puedeCrear;
@@ -50,7 +59,7 @@ document.addEventListener('DOMContentLoaded',()=>run(async()=>{
   if(seleccionadas().length>=100)throw new Error('Se permiten hasta 100 ejemplares por entrega.');
   let opt=[...item.options].find(x=>String(x.value)===idStr);
   if(!opt){opt=new Option(u.nombre+' · '+idStr+(u.ubicacion?' · '+u.ubicacion:''),idStr);item.add(opt);opciones.unidades.push({...u,id:idStr});}
-  opt.selected=true;item.disabled=false;cantidad.value=seleccionadas().length;actualizarBoton();
+  opt.selected=true;seleccionPersistente.add(idStr);item.disabled=false;cantidad.value=seleccionadas().length;actualizarBoton();
   informar('Agregado: '+u.nombre+' · '+idStr+(u.numero_serie?' · serie '+u.numero_serie:'')+(u.ubicacion?' · '+u.ubicacion:''));
   }finally{escaneando=false;actualizarBoton();}
  }});
@@ -68,12 +77,13 @@ document.addEventListener('DOMContentLoaded',()=>run(async()=>{
    if(datos.solicitantes.some(u=>u.id===solicitantePrevio))solicitante.value=solicitantePrevio;
    else if(datos.solicitantes.length===1)solicitante.value=datos.solicitantes[0].id;
    datos.unidades.forEach(u=>{const idStr=String(u.id);const opt=new Option(u.nombre+' · '+idStr+(u.ubicacion?' · '+u.ubicacion:''),idStr);opt.selected=idStr===String(preferida)||seleccionPrevia.has(idStr);item.add(opt);});
+   seleccionPersistente=new Set(seleccionadas());
    cantidad.value=seleccionadas().length;
    const d=datos.diagnostico;
    if(!datos.solicitantes.length)ayuda.textContent='No hay solicitantes activos. Un administrador debe registrar al menos uno.';
    else if(!datos.unidades.length){
     ayuda.textContent=!d.ejemplares?'No hay ejemplares físicos registrados. Crear una ficha no crea sus unidades: agregalas en Herramientas → Ejemplares / QR.':`No hay ejemplares disponibles: ${d.pendientes} pendientes de revisión, ${d.prestados} prestados, ${d.en_reparacion} en reparación y ${d.baja} de baja.`;
-   }else ayuda.textContent=`${datos.unidades.length} ejemplar(es) disponible(s). Elegí el solicitante y escaneá cada QR. También podés seleccionar las unidades de la lista con Ctrl o Cmd. La cantidad se calcula según la selección.`;
+   }else ayuda.textContent=`${datos.unidades.length} ejemplar(es) disponible(s). Elegí el solicitante y escaneá cada QR. También podés seleccionar las unidades de la lista con un clic. La cantidad se calcula según la selección.`;
    if(datos.revision.length)acciones.append(action('Revisar ejemplares pendientes',revisarEjemplar,'btn-secondary'));
    if(puede('objetos.ver')&&!datos.unidades.length)acciones.append(action('Abrir Herramientas',()=>location.assign('herramientas.html'),'btn-secondary'));
   }catch(e){opciones=null;solicitante.replaceChildren(new Option('No se pudieron cargar los solicitantes',''));ayuda.textContent='No se pudieron consultar las opciones del préstamo.';informar(e.message,'error');throw e;}
@@ -89,30 +99,66 @@ document.addEventListener('DOMContentLoaded',()=>run(async()=>{
   });
  }
  function renderizarPrestamos(){
-  const q=$('#buscar-prestamo').value.trim().toLocaleLowerCase();historial.replaceChildren();
-  const visibles=prestamos.filter(p=>[p.solicitante,p.item,p.detalle_objeto_id].some(v=>String(v??'').toLocaleLowerCase().includes(q)));
+  const q=$('#buscar-prestamo').value.trim().toLocaleLowerCase();
+  const puedeDevolver=puede('prestamos.devolver');
+  const thAccion=document.querySelector('#tabla-historial th.col-accion');
+  if(thAccion)thAccion.hidden=!puedeDevolver;
+  historial.replaceChildren();
+  const visibles=prestamos.filter(p=>[p.solicitante,p.item,p.detalle_objeto_id,p.detalle_id,p.estado].some(v=>String(v??'').toLocaleLowerCase().includes(q)));
   visibles.forEach(p=>{
    const tr=document.createElement('tr');
-   [p.solicitante,p.item+' · '+p.detalle_objeto_id,'1 u.',p.observaciones||'Sin comentarios',p.estado].forEach((value,i)=>{const td=document.createElement('td');if(i===4){const badge=document.createElement('span');badge.className='badge';badge.textContent=value;td.append(badge);}else td.textContent=value;tr.append(td);});
-   const td=document.createElement('td');
-   if(p.estado==='devuelto')td.textContent='Devuelto';else if(puede('prestamos.devolver')){
-    const btn=action('Devolver',async()=>{
-     btn.disabled=true;
-     try{await devolverUnidad(p.detalle_id);td.textContent='Devuelto';await refrescarDespues('Devolución registrada.');}
-     catch(e){informar(e.message,'error');throw e;}
-     finally{btn.disabled=false;}
-    },'btn-sm');btn.dataset.detalleId=p.detalle_id;td.append(btn);
+   const idUnidad=p.detalle_objeto_id??p.detalle_id??'—';
+   const fechaDev=p.fechaDevolucion??p.fecha_devolucion??p.devuelto_en??p.fecha_devuelto??null;
+   const estaDevuelto=String(p.estado??'').toLocaleLowerCase()==='devuelto';
+   [
+    {texto:idUnidad,label:'ID'},
+    {texto:p.solicitante,label:'Solicitante'},
+    {texto:p.item,label:'Ítem'},
+    {texto:'1 u.',label:'Cant.'},
+    {texto:p.observaciones||'Sin comentarios',label:'Observaciones'},
+    {texto:p.estado,label:'Estado',esBadge:true},
+    {texto:estaDevuelto?(fechaDev||'Registrada'):'Pendiente',label:'Fecha devolución'}
+   ].forEach(c=>{
+    const td=document.createElement('td');
+    td.dataset.label=c.label;
+    if(c.esBadge){
+     const badge=document.createElement('span');
+     badge.className='badge '+(estaDevuelto?'badge-success':'badge-warning');
+     badge.textContent=c.texto;
+     td.append(badge);
+    }else{
+     td.textContent=c.texto;
+    }
+    tr.append(td);
+   });
+   if(puedeDevolver){
+    const td=document.createElement('td');
+    td.dataset.label='Acción';
+    td.className='col-accion';
+    if(estaDevuelto){
+     td.textContent='Devuelto';
+    }else{
+     const idDetalle=p.detalle_id??p.id;
+     const btn=action('Devolver',async()=>{
+      btn.disabled=true;
+      try{await devolverUnidad(idDetalle);await refrescarDespues('Devolución de unidad '+idUnidad+' registrada.');}
+      catch(e){informar(e.message,'error');throw e;}
+      finally{btn.disabled=false;}
+     },'btn-sm');
+     btn.dataset.detalleId=idDetalle;
+     td.append(btn);
+    }
+    tr.append(td);
    }
-   tr.append(td);historial.append(tr);
+   historial.append(tr);
   });
-  if(!visibles.length){const td=historial.insertRow().insertCell();td.colSpan=6;td.textContent='Sin registros';}
+  if(!visibles.length){const td=historial.insertRow().insertCell();td.colSpan=puedeDevolver?8:7;td.textContent='Sin registros';}
  }
  async function cargarPrestamos(){
   try{prestamos=await listarPrestamos();renderizarPrestamos();}
-  catch(e){historial.replaceChildren();const td=historial.insertRow().insertCell();td.colSpan=6;td.textContent='No se pudo cargar el historial: '+e.message;throw e;}
+  catch(e){historial.replaceChildren();const td=historial.insertRow().insertCell();td.colSpan=8;td.textContent='No se pudo cargar el historial: '+e.message;throw e;}
  }
  async function refrescarDespues(confirmacion){
-  // La escritura ya fue confirmada: un fallo posterior al refrescar no la convierte en fallida.
   const resultados=await Promise.allSettled([cargarPrestamos(),cargarOpciones()]);
   const errores=resultados.filter(r=>r.status==='rejected').map(r=>r.reason.message);
   informar(confirmacion+(errores.length?' No se pudo actualizar parte de la pantalla: '+errores.join('; ')+'. Usá Actualizar.':''));
@@ -131,12 +177,11 @@ document.addEventListener('DOMContentLoaded',()=>run(async()=>{
   try{
    await escaner.detener();
    const resultado=await crearPrestamo({solicitante_id:solicitante.value,fecha_prevista:fecha.value,unidades,observaciones:$('#observaciones').value});
-   form.reset();fecha.min=fecha.value=hoy();cantidad.value=0;
+   form.reset();seleccionPersistente.clear();fecha.min=fecha.value=hoy();cantidad.value=0;
    await refrescarDespues('Préstamo '+resultado.id+' registrado correctamente.');
   }catch(err){informar(err.message,'error');status(err.message,'error');}
   finally{guardando=false;actualizarBoton();}
  });
- // Un fallo de selectores no oculta un historial que sí pudo consultarse, y viceversa.
  const inicial=await Promise.allSettled([cargarPrestamos(),cargarOpciones()]);
  inicial.filter(r=>r.status==='rejected').forEach(r=>status(r.reason.message,'error'));
 }));
@@ -174,4 +219,3 @@ function instalarEscanerPrestamo({form,item,solicitante,informar,agregar}){
  window.addEventListener('pagehide',()=>{detener().catch(()=>{});});
  return {detener};
 }
-  
