@@ -29,3 +29,17 @@ async function crearPrestamo(datos){return api('prestamos',{metodo:'POST',datos}
 async function devolverUnidad(detalle_id){return api('prestamos',{metodo:'PUT',datos:{detalle_id:String(detalle_id)}});}
 async function guardarUsuario(datos){return api('usuarios',{metodo:datos.id?'PUT':'POST',datos});}
 async function eliminarUsuario(id){return api('usuarios',{metodo:'DELETE',datos:{id}});}
+
+// Los lectores de teclado pueden entregar la URL con parámetros en mayúsculas.
+function codigoDesdeEtiqueta(lectura) {
+ const texto=String(lectura??'').trim();
+ if(!/^https?:\/\//i.test(texto))return texto;
+ const valores=new Map();
+ for(const [nombre,valor] of new URL(texto).searchParams){
+  valores.set(nombre.toLowerCase(),valor);
+ }
+ for(const nombre of ['id','ejemplar_id','unidad','codigo','qr']){
+  if(valores.get(nombre)?.trim())return valores.get(nombre).trim();
+ }
+ throw new Error('El enlace QR no contiene un código de inventario.');
+}

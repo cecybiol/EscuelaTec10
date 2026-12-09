@@ -1,0 +1,21 @@
+/* El encabezado conserva sus dimensiones aunque el módulo use otra hoja de estilos. */
+#et10-menu, #et10-menu * { all: revert; box-sizing: border-box; }
+#et10-menu { position: relative; z-index: 20; display: flex; align-items: center; gap: 12px;
+  width: 100%; padding: 12px clamp(12px, 2vw, 32px); background: #142d47; color: white;
+  font: 15px/1.3 system-ui, sans-serif; text-align: left; }
+#et10-menu a, #et10-menu button { color: inherit; font: inherit; text-decoration: none; cursor: pointer; }
+#et10-menu .et-marca { margin-right: auto; font-size: 20px; font-weight: 700; }
+#et10-menu .et-marca span { display: block; color: #d4e2ee; font-size: 12px; }
+#et10-menu nav { display: flex; gap: 2px; }
+#et10-menu nav a, #et10-menu button, #et10-menu .et-cuenta { display: inline-flex; align-items: center;
+  padding: 8px 10px; min-height: 40px; border-radius: 5px; }
+#et10-menu button, #et10-menu .et-cuenta { background: transparent; border: 1px solid #a3bacc; }
+#et10-menu a:hover, #et10-menu button:hover, #et10-menu [aria-current="page"] { background: #335674; }
+#et10-menu :focus-visible { outline: 2px solid white; outline-offset: 2px; }
+#et10-menu .navbar-toggle, #et10-menu [hidden] { display: none; }
+@media (max-width: 960px) {
+  #et10-menu .navbar-toggle { display: inline-flex; }
+  #et10-menu nav { display: none; position: absolute; inset: 100% 0 auto; flex-direction: column;
+    background: #142d47; padding: 6px 12px 12px; }
+  #et10-menu nav.is-open { display: flex; }
+}

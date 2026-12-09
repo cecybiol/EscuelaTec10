@@ -19,6 +19,7 @@
 document.addEventListener("DOMContentLoaded", async () => {
   // La navegación no depende de los datos: se activa primero, así el menú
   // funciona aunque la carga de storage sea lenta o falle.
+  montarMenu();
   marcarLinkActivo();
   initMenuMobile();
   if (!document.getElementById("alertas-globales")) crearContenedorAlertas();
@@ -30,12 +31,33 @@ document.addEventListener("DOMContentLoaded", async () => {
 // ---------------------------------------------------------------------------
 
 // Links del menú principal: los <a> de un <nav> que es hijo directo del <header>.
-const SELECTOR_LINKS_NAV = "header > nav a";
+const SELECTOR_LINKS_NAV = "#et10-menu nav a";
 
 /**
  * Devuelve solo el nombre del archivo de una ruta, en minúsculas.
  * "/pages/Dashboard.html" → "dashboard.html"  ·  "/" o "/pages/" → "index.html"
  */
+function montarMenu() {
+  const header = document.getElementById("et10-menu");
+  if (!header) return;
+  const portada = !location.pathname.toLowerCase().includes("/pages/");
+  const prefijo = portada ? "pages/" : "";
+  const inicio = portada ? "index.html" : "../index.html";
+  const destinos = [
+    ["dashboard.html", "Dashboard"], ["herramientas.html", "Herramientas"],
+    ["insumos.html", "Insumos"], ["prestamos.html", "Préstamos"],
+    ["qr.html", "Consultar QR"], ["admin.html", "Administración"]
+  ];
+  const publica = portada || nombreDePagina(location.pathname) === "login.html";
+  header.innerHTML = `
+    <a class="et-marca" href="${inicio}">EscuelaTec<span>Gestión del taller</span></a>
+    <button type="button" class="navbar-toggle" aria-label="Abrir menú" aria-expanded="false">☰</button>
+    <nav class="navbar-menu" aria-label="Navegación principal">
+      ${destinos.map(([ruta, nombre]) => `<a href="${prefijo}${ruta}">${nombre}</a>`).join("")}
+    </nav>
+    ${publica ? `<a class="et-cuenta" href="${prefijo}login.html">Ingresar</a>` : '<button type="button" class="perfil et-cuenta">Sesión</button>'}`;
+}
+
 function nombreDePagina(ruta) {
   return (ruta.split("/").pop() || "index.html").toLowerCase();
 }
@@ -92,6 +114,7 @@ function initMenuMobile() {
   function establecerMenu(abierto, devolverFoco = false) {
     menu.classList.toggle("is-open", abierto);
     boton.setAttribute("aria-expanded", abierto ? "true" : "false");
+    boton.setAttribute("aria-label", abierto ? "Cerrar menú" : "Abrir menú");
     if (!abierto && devolverFoco) boton.focus();
   }
 
@@ -117,7 +140,7 @@ function initMenuMobile() {
   });
 
   // Mismo punto de corte que responsive.css (menú colapsado hasta 768px)
-  window.matchMedia("(max-width: 768px)").addEventListener("change", (evento) => {
+  window.matchMedia("(max-width: 960px)").addEventListener("change", (evento) => {
     if (!evento.matches) establecerMenu(false);
   });
 }

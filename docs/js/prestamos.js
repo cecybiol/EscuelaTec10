@@ -9,10 +9,7 @@ document.addEventListener('DOMContentLoaded',()=>run(async()=>{
  solicitante.id=anterior.id;solicitante.className=anterior.className;solicitante.required=true;anterior.replaceWith(solicitante);
  const item=$('#item');item.multiple=true;item.size=4;
  const cantidad=$('#cantidad');cantidad.readOnly=true;cantidad.value=0;
- const grupo=document.createElement('div');grupo.className='form-group';
- grupo.innerHTML='<label for="fecha-prevista">Fecha prevista de devolución:</label><input id="fecha-prevista" type="date" class="input" required>';
- cantidad.closest('.form-group').after(grupo);
- const fecha=$('#fecha-prevista');
+ const fecha=$('#fecha_prevista');
  function hoy(){const partes=new Intl.DateTimeFormat('en',{timeZone:'America/Argentina/San_Luis',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const p=Object.fromEntries(partes.map(x=>[x.type,x.value]));return `${p.year}-${p.month}-${p.day}`;}
  fecha.min=fecha.value=hoy();
  const ayuda=document.createElement('p');ayuda.id='prestamos-ayuda';ayuda.className='estado-datos__msg';ayuda.setAttribute('role','status');item.after(ayuda);item.setAttribute('aria-describedby',ayuda.id);
@@ -41,19 +38,53 @@ document.addEventListener('DOMContentLoaded',()=>run(async()=>{
  solicitante.addEventListener('change',actualizarBoton);
  form.closest('section').hidden=!puedeCrear;
  registrar.disabled=true;
- const escaner=instalarEscanerPrestamo({form,item,solicitante,informar,agregar:async codigo=>{
-  if(guardando||cargando)throw new Error('Esperá a que termine la operación actual.');
-  if(!solicitante.value)throw new Error('Primero seleccioná el usuario que recibe el préstamo.');
+ const catalogo=$('#catalogo');
+ function mostrarFicha(){
+  const ficha=opciones?.catalogo.find(f=>f.id===catalogo.value);
+  const detalle=$('#detalle-catalogo');
+  detalle.replaceChildren();
+  if(!ficha)return;
+  if(ficha.modo_control==='cantidad'){
+   detalle.textContent=ficha.nombre+' · Saldo: '+(ficha.stock_actual??'sin registrar')+' '+(ficha.unidad??'')+'. Entrega por cantidad en Insumos.';
+   return;
+  }
+  const unidades=opciones.estados[ficha.id]??[];
+  detalle.append(ficha.nombre+' · '+(unidades.length?'Elegí o escaneá el código físico:':'Sin ejemplares registrados.'));
+  for(const unidad of unidades){
+   const boton=action(unidad.id+' · '+unidad.estado,()=>agregarCodigo(unidad.id),'btn-secondary');
+   boton.disabled=unidad.estado!=='disponible';
+   detalle.append(boton);
+  }
+ }
+ catalogo.onchange=mostrarFicha;
+ function cargarCatalogo(datos){
+  const previa=catalogo.value;
+  catalogo.replaceChildren(new Option('Elegir artículo…',''));
+  const grupos=new Map();
+  for(const ficha of datos.catalogo){
+   const categoria=ficha.categoria||'Sin categoría';
+   if(!grupos.has(categoria)){
+    const grupo=document.createElement('optgroup');grupo.label=categoria;catalogo.append(grupo);grupos.set(categoria,grupo);
+   }
+   grupos.get(categoria).append(new Option(ficha.nombre+' · '+ficha.id,ficha.id));
+  }
+  catalogo.value=previa;
+  mostrarFicha();
+ }
+ async function agregarCodigo(codigo){
+  if(guardando||cargando||escaneando||!opciones)throw new Error('Esperá a que termine la operación actual.');
   escaneando=true;actualizarBoton();
   try{
-  let codigoLimpio=String(codigo??'').trim();
-  if(codigoLimpio.startsWith('http://')||codigoLimpio.startsWith('https://')){
-   try{
-    const url=new URL(codigoLimpio);
-    codigoLimpio=url.searchParams.get('id')||url.searchParams.get('codigo')||url.searchParams.get('qr')||codigoLimpio;
-   }catch(_){}
+  const codigoLimpio=codigoDesdeEtiqueta(codigo);
+  const ficha=opciones.catalogo.find(f=>f.id.toLowerCase()===codigoLimpio.toLowerCase());
+  if(ficha){
+   catalogo.value=ficha.id;mostrarFicha();
+   if(ficha.modo_control==='cantidad'||(opciones.estados[ficha.id]??[]).filter(u=>u.estado!=='baja').length!==1){
+    informar($('#detalle-catalogo').firstChild.textContent);return;
+   }
   }
   const {ejemplar:u}=await api('prestamo_qr',{params:{codigo:codigoLimpio}});
+  catalogo.value=u.objeto_id;mostrarFicha();
   const idStr=String(u.id);
   if(seleccionadas().includes(idStr)){informar('El ejemplar '+idStr+' ya está seleccionado.');return;}
   if(seleccionadas().length>=100)throw new Error('Se permiten hasta 100 ejemplares por entrega.');
@@ -62,7 +93,8 @@ document.addEventListener('DOMContentLoaded',()=>run(async()=>{
   opt.selected=true;seleccionPersistente.add(idStr);item.disabled=false;cantidad.value=seleccionadas().length;actualizarBoton();
   informar('Agregado: '+u.nombre+' · '+idStr+(u.numero_serie?' · serie '+u.numero_serie:'')+(u.ubicacion?' · '+u.ubicacion:''));
   }finally{escaneando=false;actualizarBoton();}
- }});
+ }
+ const escaner=instalarEscanerPrestamo({item,informar,agregar:agregarCodigo});
  async function cargarOpciones(preferida=null){
   if(!puedeCrear)return;
   const seleccionPrevia=new Set(seleccionadas());
@@ -71,7 +103,7 @@ document.addEventListener('DOMContentLoaded',()=>run(async()=>{
   solicitante.replaceChildren(new Option('Cargando solicitantes…',''));item.replaceChildren();cantidad.value=0;
   ayuda.textContent='Consultando ejemplares disponibles…';acciones.replaceChildren();
   try{
-   const datos=await api('prestamos_opciones');opciones=datos;
+   const datos=await api('prestamos_opciones');opciones=datos;cargarCatalogo(datos);
    solicitante.replaceChildren(new Option('Seleccionar solicitante…',''));
    datos.solicitantes.forEach(u=>solicitante.add(new Option(u.alias+' · '+u.id,u.id)));
    if(datos.solicitantes.some(u=>u.id===solicitantePrevio))solicitante.value=solicitantePrevio;
@@ -83,9 +115,15 @@ document.addEventListener('DOMContentLoaded',()=>run(async()=>{
    if(!datos.solicitantes.length)ayuda.textContent='No hay solicitantes activos. Un administrador debe registrar al menos uno.';
    else if(!datos.unidades.length){
     ayuda.textContent=!d.ejemplares?'No hay ejemplares físicos registrados. Crear una ficha no crea sus unidades: agregalas en Herramientas → Ejemplares / QR.':`No hay ejemplares disponibles: ${d.pendientes} pendientes de revisión, ${d.prestados} prestados, ${d.en_reparacion} en reparación y ${d.baja} de baja.`;
+   }else ayuda.textContent=`${datos.unidades.length} ejemplar(es) disponible(s). Elegí el solicitante y escaneá cada QR. También podés seleccionar las unidades de la lista con Ctrl o Cmd. La cantidad se calcula según la selección.`;
+   if(datos.unidades.length){
+    ayuda.textContent=datos.unidades.length+' disponibles de '+d.ejemplares+' ejemplares físicos. Pendientes: '+d.pendientes+' · Prestados: '+d.prestados+' · En reparación: '+d.en_reparacion+' · De baja: '+d.baja+'.';
+   }
+   ayuda.append(' Los insumos por cantidad se entregan mediante un egreso de stock.');
    }else ayuda.textContent=`${datos.unidades.length} ejemplar(es) disponible(s). Elegí el solicitante y escaneá cada QR. También podés seleccionar las unidades de la lista con un clic. La cantidad se calcula según la selección.`;
    if(datos.revision.length)acciones.append(action('Revisar ejemplares pendientes',revisarEjemplar,'btn-secondary'));
-   if(puede('objetos.ver')&&!datos.unidades.length)acciones.append(action('Abrir Herramientas',()=>location.assign('herramientas.html'),'btn-secondary'));
+   if(puede('objetos.ver'))acciones.append(action('Abrir Herramientas',()=>location.assign('herramientas.html'),'btn-secondary'));
+   if(puede('objetos.ver'))acciones.append(action('Abrir Insumos',()=>location.assign('insumos.html'),'btn-secondary'));
   }catch(e){opciones=null;solicitante.replaceChildren(new Option('No se pudieron cargar los solicitantes',''));ayuda.textContent='No se pudieron consultar las opciones del préstamo.';informar(e.message,'error');throw e;}
   finally{cargando=false;solicitante.disabled=!opciones?.solicitantes.length;item.disabled=!opciones?.unidades.length;actualizarBoton();}
  }
@@ -107,6 +145,17 @@ document.addEventListener('DOMContentLoaded',()=>run(async()=>{
   const visibles=prestamos.filter(p=>[p.solicitante,p.item,p.detalle_objeto_id,p.detalle_id,p.estado].some(v=>String(v??'').toLocaleLowerCase().includes(q)));
   visibles.forEach(p=>{
    const tr=document.createElement('tr');
+   [p.solicitante,p.item+' · '+p.detalle_objeto_id,'1 u.',p.fechaPrestamo,p.fechaPrevista,p.observaciones||'Sin comentarios',p.estado].forEach((value,i)=>{const td=document.createElement('td');if(i===6){const badge=document.createElement('span');badge.className='badge';badge.textContent=value;td.append(badge);}else td.textContent=value;tr.append(td);});
+   const td=document.createElement('td');
+   if(p.estado==='devuelto')td.textContent='Devuelto';else if(puede('prestamos.devolver')){
+    const btn=action('Devolver',async()=>{
+     btn.disabled=true;
+     try{await devolverUnidad(p.detalle_id);td.textContent='Devuelto';await refrescarDespues('Devolución registrada.');}
+     catch(e){informar(e.message,'error');throw e;}
+     finally{btn.disabled=false;}
+    },'btn-sm');btn.dataset.detalleId=p.detalle_id;td.append(btn);
+   }
+   tr.append(td);historial.append(tr);
    const idUnidad=p.detalle_objeto_id??p.detalle_id??'—';
    const fechaDev=p.fechaDevolucion??p.fecha_devolucion??p.devuelto_en??p.fecha_devuelto??null;
    const estaDevuelto=String(p.estado??'').toLocaleLowerCase()==='devuelto';
@@ -152,10 +201,12 @@ document.addEventListener('DOMContentLoaded',()=>run(async()=>{
    }
    historial.append(tr);
   });
+  if(!visibles.length){const td=historial.insertRow().insertCell();td.colSpan=8;td.textContent='Sin registros';}
   if(!visibles.length){const td=historial.insertRow().insertCell();td.colSpan=puedeDevolver?8:7;td.textContent='Sin registros';}
  }
  async function cargarPrestamos(){
   try{prestamos=await listarPrestamos();renderizarPrestamos();}
+  catch(e){historial.replaceChildren();const td=historial.insertRow().insertCell();td.colSpan=8;td.textContent='No se pudo cargar el historial: '+e.message;throw e;}
   catch(e){historial.replaceChildren();const td=historial.insertRow().insertCell();td.colSpan=8;td.textContent='No se pudo cargar el historial: '+e.message;throw e;}
  }
  async function refrescarDespues(confirmacion){
@@ -166,7 +217,7 @@ document.addEventListener('DOMContentLoaded',()=>run(async()=>{
  }
  recargarModulo=async()=>{await Promise.all([cargarPrestamos(),cargarOpciones()]);};
  $('#buscar-prestamo').addEventListener('input',renderizarPrestamos);
- const actualizar=action('Actualizar',()=>run(recargarModulo),'btn-secondary');$('#buscar-prestamo').closest('label').after(actualizar);
+ const actualizar=action('Actualizar',()=>run(recargarModulo),'btn-secondary');$('#buscar-prestamo').after(actualizar);
  form.addEventListener('invalid',e=>{informar('Completá los campos obligatorios: solicitante, ejemplares y fecha prevista de devolución.','error');},true);
  form.addEventListener('submit',async e=>{
   e.preventDefault();if(guardando||escaneando)return;
@@ -186,15 +237,14 @@ document.addEventListener('DOMContentLoaded',()=>run(async()=>{
  inicial.filter(r=>r.status==='rejected').forEach(r=>status(r.reason.message,'error'));
 }));
 
-function instalarEscanerPrestamo({form,item,solicitante,informar,agregar}){
+function instalarEscanerPrestamo({item,informar,agregar}){
  const grupo=document.createElement('div');grupo.className='form-group';
  grupo.innerHTML='<label for="prestamo-codigo">QR de la unidad:</label><input id="prestamo-codigo" class="input" autocomplete="off" placeholder="Escaneá o escribí el código de la unidad"><div id="prestamo-qr-acciones"></div><label>Leer una foto del QR<input id="prestamo-qr-imagen" type="file" accept="image/*"></label><div id="prestamo-qr-lector"></div>';
  item.closest('.form-group').before(grupo);
  const campo=grupo.querySelector('#prestamo-codigo'),imagen=grupo.querySelector('#prestamo-qr-imagen');
  let lector=null,activo=false,iniciando=false,leyendo=false,ultimo='',instante=0;
- function verificar(){if(!solicitante.value)throw new Error('Primero seleccioná el usuario que recibe el préstamo.');}
  async function leer(codigo){
-  verificar();if(leyendo)return;codigo=String(codigo??'').trim();
+  if(leyendo)return;codigo=String(codigo??'').trim();
   if(!codigo)throw new Error('Escaneá o ingresá el código de una unidad.');
   leyendo=true;
   try{await agregar(codigo);campo.value='';}catch(e){informar(e.message,'error');throw e;}finally{leyendo=false;}
@@ -203,7 +253,7 @@ function instalarEscanerPrestamo({form,item,solicitante,informar,agregar}){
  function crearLector(){if(typeof Html5Qrcode==='undefined')throw new Error('No se pudo cargar el lector QR. Usá el código escrito o el lector USB.');if(!lector)lector=new Html5Qrcode('prestamo-qr-lector');return lector;}
  const agregarBoton=action('Agregar QR',()=>leer(campo.value),'secondary');
  const camara=action('Usar cámara',async()=>{
-  verificar();if(activo||iniciando)return;
+  if(activo||iniciando)return;
   if(!window.isSecureContext)throw new Error('La cámara necesita HTTPS o localhost. Podés cargar una foto del QR o usar un lector USB.');
   iniciando=true;camara.disabled=true;
   try{await crearLector().start({facingMode:'environment'},{fps:10,qrbox:{width:220,height:220}},codigo=>{
@@ -215,7 +265,7 @@ function instalarEscanerPrestamo({form,item,solicitante,informar,agregar}){
  },'secondary');
  grupo.querySelector('#prestamo-qr-acciones').append(agregarBoton,camara,action('Detener cámara',detener,'secondary'));
  campo.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();run(()=>leer(campo.value));}});
- imagen.addEventListener('change',()=>run(async()=>{try{verificar();const archivo=imagen.files[0];if(!archivo)return;await detener();const codigo=await crearLector().scanFile(archivo,true);await leer(codigo);}catch(e){informar(e.message,'error');throw e;}finally{imagen.value='';}}));
+ imagen.addEventListener('change',()=>run(async()=>{try{const archivo=imagen.files[0];if(!archivo)return;await detener();const codigo=await crearLector().scanFile(archivo,true);await leer(codigo);}catch(e){informar(e.message,'error');throw e;}finally{imagen.value='';}}));
  window.addEventListener('pagehide',()=>{detener().catch(()=>{});});
  return {detener};
 }

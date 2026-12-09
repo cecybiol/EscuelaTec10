@@ -84,14 +84,14 @@ document.addEventListener('DOMContentLoaded',()=>run(async()=>{
  }
  function renderizar(){
   const q=input.value.trim().toLocaleLowerCase();lista.replaceChildren();
-  const visibles=herramientas.filter(h=>[h.id,h.nombre,h.ubicacion,estadoTexto(h)].some(v=>String(v).toLocaleLowerCase().includes(q))).filter(h=>!estados.length||estados.some(e=>e==='en_reparacion'?h.unidades.some(u=>u.estado===e):h.estado===e));
+  const visibles=herramientas.filter(h=>[h.id,h.nombre,h.ubicacion,estadoTexto(h),...h.unidades.flatMap(u=>[u.id,u.qr,u.numero_serie].filter(Boolean))].some(v=>String(v).toLocaleLowerCase().includes(q))).filter(h=>!estados.length||estados.some(e=>e==='en_reparacion'?h.unidades.some(u=>u.estado===e):h.estado===e));
   visibles.forEach(h=>{
    const li=document.createElement('li');li.className='fila-herramienta';li.dataset.id=h.id;li.tabIndex=0;li.setAttribute('role','button');li.setAttribute('aria-label','Ver '+h.nombre);
    li.innerHTML=`<span class="herramienta-nombre">${esc(h.nombre)}</span><span class="badge badge--${esc(h.estado)}">${esc(estadoTexto(h))}</span><span class="herramienta-ubicacion">${esc(h.ubicacion)}</span><span class="herramienta-qr" role="button" tabindex="0" aria-label="QR de ${esc(h.nombre)}"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg></span>`;
    li.addEventListener('click',()=>run(()=>mostrarDetalle(h)));li.addEventListener('keydown',e=>{if(e.target===li&&['Enter',' '].includes(e.key)){e.preventDefault();run(()=>mostrarDetalle(h));}});
    const qr=li.querySelector('.herramienta-qr');qr.addEventListener('click',e=>{e.stopPropagation();run(()=>verFichaQR(h.id));});qr.addEventListener('keydown',e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();e.stopPropagation();run(()=>verFichaQR(h.id));}});lista.append(li);
   });
-  if(!visibles.length){const li=document.createElement('li');li.className='sin-herramientas';li.textContent=q?'No se encontraron herramientas.':'No hay herramientas registradas.';lista.append(li);}
+  if(!visibles.length){const li=document.createElement('li');li.className='sin-herramientas';li.textContent=q||estados.length?'Ninguna herramienta coincide con la búsqueda o los filtros.':'No hay herramientas registradas.';lista.append(li);}
  }
  function activarTab(historial){$('#panel-info').hidden=historial;$('#panel-historial').hidden=!historial;$('#tab-info').classList.toggle('tab-btn--activo',!historial);$('#tab-historial').classList.toggle('tab-btn--activo',historial);$('#tab-info').setAttribute('aria-selected',!historial);$('#tab-historial').setAttribute('aria-selected',historial);}
  async function mostrarHistorial(h){
@@ -103,8 +103,8 @@ document.addEventListener('DOMContentLoaded',()=>run(async()=>{
  async function mostrarDetalle(h){
   seleccionada=h;$('#detalle-titulo').textContent=h.nombre;$('#campo-nombre').value=h.nombre;$('#campo-ubicacion').value=h.ubicacion;$('#campo-notas').value=h.notas;configurarEstado($('#campo-estado'),estadoTexto(h));
   for(const el of [$('#campo-nombre'),$('#campo-ubicacion'),$('#campo-notas')])el.readOnly=!puede('objetos.editar');$('#btn-guardar-cambios').hidden=!puede('objetos.editar');
-  let acciones=$('#bd-herramienta-acciones');if(!acciones){acciones=document.createElement('div');acciones.id='bd-herramienta-acciones';acciones.className='detalle-footer';$('#panel-info').append(acciones);}acciones.replaceChildren(action('Ejemplares / QR',()=>verFichaQR(h.id)));if(puede('objetos.editar'))acciones.append(action('Stock inicial',()=>establecerStockInicial(h),'secondary'));
-  if(puede('objetos.baja'))acciones.append(action('Dar de baja',async()=>{if(confirm('¿Dar de baja '+h.nombre+'? Se conserva su historial.')){await eliminarObjeto(h.id);mostrarLista();await cargar();}},'danger'));
+  let acciones=$('#bd-herramienta-acciones');if(!acciones){acciones=document.createElement('div');acciones.id='bd-herramienta-acciones';acciones.className='detalle-footer';$('#panel-info').append(acciones);}acciones.replaceChildren(action('Ejemplares / QR',()=>verFichaQR(h.id)));if(puede('objetos.crear'))acciones.append(action('Agregar ejemplar',()=>editarEjemplar(h)));if(puede('objetos.editar'))acciones.append(action('Stock inicial',()=>establecerStockInicial(h),'secondary'));
+  if(puede('objetos.baja'))acciones.append(action('Dar de baja',async()=>{if(confirm('¿Dar de baja la ficha completa '+h.nombre+' ('+h.id+') y ocultar sus ejemplares del inventario activo? Se conserva su historial.')){await eliminarObjeto(h.id);mostrarLista();await cargar();}},'danger'));
   activarTab(false);listado.style.display='none';detalle.style.display='block';await mostrarHistorial(h);
  }
  $('#btn-nueva-herramienta').hidden=!puede('objetos.crear');
