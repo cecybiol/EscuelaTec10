@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Instructivo del taller | Escuela Técnica 10</title>
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="../css/menu.css?v=2">
+  <link rel="stylesheet" href="../css/portal.css">
+  <script defer src="../js/app.js?v=2"></script>
+</head>
+<body class="portal">
+  <header id="et10-menu"></header>
+  <main class="portal-contenido portal-guia">
+    <section class="portal-acceso" aria-labelledby="titulo">
+      <h1 id="titulo">Instructivo del taller</h1>
+      <p>Cómo cargar el inventario, registrar préstamos y administrar el acceso al sistema.</p>
+    </section>
+    <nav class="guia-indice" aria-label="Temas del instructivo">
+      <a href="#herramientas">Herramientas y ejemplares</a>
+      <a href="#insumos">Insumos y stock</a>
+      <a href="#categorias">Categorías</a>
+      <a href="#prestamos">Préstamos y devoluciones</a>
+      <a href="#roles">Usuarios, roles y permisos</a>
+    </nav>
+
+    <section class="guia-seccion" id="herramientas">
+      <h2>Agregar una herramienta y sus ejemplares</h2>
+      <ol>
+        <li>En <a href="herramientas.html">Herramientas</a>, elegí <strong>Nueva herramienta</strong>. Ingresá el nombre, la ubicación y las notas que correspondan. Guardá la ficha.</li>
+        <li>Abrí <strong>Ejemplares / QR</strong> y elegí <strong>Agregar ejemplar</strong> por cada unidad física. Indicá ubicación y estado. Podés anotar el número de serie y vincular un código QR existente.</li>
+        <li>Marcá <strong>Disponible</strong> cuando la unidad esté revisada y apta. Desde el botón <strong>QR</strong> de la fila podés imprimir la etiqueta del ejemplar.</li>
+      </ol>
+      <p>Una ficha de <strong>Taladro</strong> puede tener tres ejemplares. Cada taladro físico tiene su propio ID, etiqueta y estado. Si estás haciendo la apertura del inventario, <strong>Stock inicial</strong> permite cargar el total físico y crear los ejemplares que falten.</p>
+    </section>
+
+    <section class="guia-seccion" id="insumos">
+      <h2>Agregar un insumo o un repuesto</h2>
+      <ol>
+        <li>En <a href="insumos.html">Insumos</a>, elegí <strong>Nuevo insumo</strong>. Completá el nombre, el tipo (insumo o repuesto), la categoría, la ubicación y la unidad de medida. Ingresá un stock mínimo si querés recibir alertas de saldo bajo.</li>
+        <li>Guardá la ficha y usá <strong>Stock inicial</strong> para registrar la cantidad contada, antes de los movimientos de uso.</li>
+        <li>Usá <strong>Ingreso / egreso</strong> para reponer o entregar materiales. Indicá la cantidad y el motivo. Consultá el saldo y los movimientos desde <strong>Historial</strong>.</li>
+      </ol>
+      <p>Ejemplo. Una ficha de tornillos puede tener 100 unidades en stock. Una entrega de 10 se registra como egreso y deja un saldo de 90.</p>
+    </section>
+
+    <section class="guia-seccion" id="categorias">
+      <h2>Categoría, control individual y por cantidad</h2>
+      <ul>
+        <li><strong>Categoría.</strong> Agrupa artículos para buscarlos y filtrarlos. En Insumos, escribí la categoría en la ficha y usá el mismo nombre para agrupar artículos similares. Las nuevas fichas del formulario de Herramientas se guardan en la categoría <strong>Herramientas</strong>.</li>
+        <li><strong>Control individual.</strong> Cada ejemplar físico tiene un ID, ubicación y estado. Se registra individualmente en el préstamo y en la devolución.</li>
+        <li><strong>Control por cantidad.</strong> La ficha tiene un saldo que se mueve por unidad de medida, por ejemplo unidades, metros o litros. El QR identifica la ficha y la entrega se registra mediante un egreso.</li>
+      </ul>
+    </section>
+
+    <section class="guia-seccion" id="prestamos">
+      <h2>Registrar un préstamo y su devolución</h2>
+      <ol>
+        <li>En <a href="prestamos.html">Préstamos</a>, elegí el solicitante activo y la fecha prevista de devolución.</li>
+        <li>Escaneá la etiqueta de cada ejemplar disponible o seleccionalo en la lista. También podés pegar el enlace, escribir el código y pulsar <kbd>Enter</kbd>, o subir una foto del QR.</li>
+        <li>Revisá los ejemplares y la cantidad seleccionada. Agregá observaciones si corresponde y pulsá <strong>Registrar Préstamo</strong>.</li>
+        <li>En <strong>Historial de préstamos</strong>, buscá el registro y pulsá <strong>Devolver</strong> en cada ejemplar que recibas. Si vuelve uno solo, los demás quedan prestados.</li>
+      </ol>
+      <p>Si el QR abre una ficha con varios ejemplares, usá la etiqueta de la unidad física o elegila por su ID. Si el ejemplar está pendiente, revisalo y habilitalo únicamente cuando esté apto. Los insumos por cantidad se entregan desde <strong>Insumos → Ingreso / egreso</strong>.</p>
+    </section>
+
+    <section class="guia-seccion" id="roles">
+      <h2>Crear usuarios y gestionar roles y permisos</h2>
+      <p>En <a href="admin.html">Administración</a>, elegí <strong>Nuevo Usuario</strong>, ingresá su nombre o alias y asigná un rol. Definí una contraseña de al menos 12 caracteres para habilitar el inicio de sesión. Si dejás ese campo vacío al crearlo, la persona puede figurar como solicitante.</p>
+      <h3>Roles iniciales</h3>
+      <dl class="guia-roles">
+        <div>
+          <dt>Admin</dt>
+          <dd>Gestiona el inventario, el stock, los préstamos, los usuarios y los permisos por rol.</dd>
+        </div>
+        <div>
+          <dt>Operador</dt>
+          <dd>Consulta, carga y edita el inventario. Registra movimientos de stock, préstamos y devoluciones.</dd>
+        </div>
+        <div>
+          <dt>Lector</dt>
+          <dd>Consulta el inventario y ve sus propios préstamos.</dd>
+        </div>
+      </dl>
+      <p>Los permisos efectivos dependen de la configuración de la escuela. Para modificarlos, seleccioná el rol en el panel de permisos de <strong>Administración</strong>, revisá las operaciones habilitadas y pulsá <strong>Guardar permisos</strong>. Los cambios se aplican a las cuentas de ese rol. Para editar los permisos de tu propio rol debe intervenir otra cuenta administradora habilitada.</p>
+    </section>
+  </main>
+</body>
+</html>

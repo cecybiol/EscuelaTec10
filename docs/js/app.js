@@ -42,15 +42,19 @@ function montarMenu() {
   if (!header) return;
   const portada = !location.pathname.toLowerCase().includes("/pages/");
   const prefijo = portada ? "pages/" : "";
-  const inicio = portada ? "index.html" : "../index.html";
+  const raiz = portada ? "" : "../";
+  const inicio = `${raiz}index.html`;
   const destinos = [
     ["dashboard.html", "Dashboard"], ["herramientas.html", "Herramientas"],
     ["insumos.html", "Insumos"], ["prestamos.html", "Préstamos"],
     ["qr.html", "Consultar QR"], ["admin.html", "Administración"]
   ];
-  const publica = portada || nombreDePagina(location.pathname) === "login.html";
+  const publica = portada || ["login.html", "ayuda.html"].includes(nombreDePagina(location.pathname));
   header.innerHTML = `
-    <a class="et-marca" href="${inicio}">EscuelaTec<span>Gestión del taller</span></a>
+    <a class="et-marca" href="${inicio}">
+      <img src="${raiz}img/logo-et10.png" alt="" width="44" height="44">
+      <span>Escuela Técnica 10<small>Gestión del taller</small></span>
+    </a>
     <button type="button" class="navbar-toggle" aria-label="Abrir menú" aria-expanded="false">☰</button>
     <nav class="navbar-menu" aria-label="Navegación principal">
       ${destinos.map(([ruta, nombre]) => `<a href="${prefijo}${ruta}">${nombre}</a>`).join("")}

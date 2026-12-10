@@ -1,2 +1,42 @@
-<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css"><link rel="stylesheet" href="../style.css"><link rel="stylesheet" href="../css/bd-ui.css"><script defer src="../js/app.js"></script><script defer src="../js/api.js"></script><title>Ingresar | EscuelaTec</title><script defer src="../js/login.js"></script><link rel="stylesheet" href="../css/menu.css">
-</head><body><header id="et10-menu"></header><main id="bd-login"><section class="titulo"><h1>Ingresar al sistema</h1><p>Sistema Integral de Gestión Escolar</p></section><section class="card"><h3>Acceso al taller</h3><form id="login-form"><div class="campo"><label for="usuario">Usuario</label><input id="usuario" name="id" type="text" required autocomplete="username" maxlength="160"></div><div class="campo"><label for="clave">Contraseña</label><input id="clave" name="clave" type="password" required autocomplete="current-password" maxlength="200"></div><p id="login-error" role="alert"></p><div class="detalle-footer"><a href="../index.html">Volver al inicio</a><button type="submit" class="btn-primary">Ingresar</button></div></form></section></main><footer class="footer"><p>2026 EscuelaTec10 — Acceso al sistema</p></footer></body></html>
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ingresar | Escuela Técnica 10</title>
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="../css/menu.css?v=2">
+  <link rel="stylesheet" href="../css/portal.css">
+  <script defer src="../js/app.js?v=2"></script>
+  <script defer src="../js/api.js"></script>
+  <script defer src="../js/login.js?v=2"></script>
+</head>
+<body class="portal">
+  <header id="et10-menu"></header>
+  <main class="portal-contenido portal-ingreso">
+    <form id="login-form" aria-labelledby="titulo">
+      <h1 id="titulo">Ingresar al sistema</h1>
+      <p>Usá tu cuenta del taller para acceder a los módulos habilitados para tu rol.</p>
+
+      <div class="portal-campo">
+        <label for="usuario">Usuario</label>
+        <input id="usuario" name="id" required autocomplete="username" maxlength="160" aria-describedby="ayuda-usuario">
+        <small id="ayuda-usuario">Ingresá tu ID de usuario o tu alias exacto.</small>
+      </div>
+
+      <label for="clave">
+        Contraseña
+        <input id="clave" name="clave" type="password" required autocomplete="current-password" maxlength="200">
+      </label>
+
+      <p id="login-error" role="alert"></p>
+      <button class="portal-boton" type="submit">Ingresar</button>
+      <small>Si necesitás una cuenta o recuperar el acceso, consultá a Administración.</small>
+    </form>
+    <nav aria-label="Enlaces de acceso">
+      <a class="portal-enlace" href="../index.html">Volver al inicio</a>
+      <a class="portal-enlace" href="ayuda.html">Consultar el instructivo</a>
+    </nav>
+  </main>
+</body>
+</html>

@@ -1,0 +1,131 @@
+body.portal {
+  max-width: none;
+  min-height: 100vh;
+  padding: 0;
+  background: var(--background);
+  color: var(--text);
+  font-family: system-ui, sans-serif;
+}
+
+.portal .portal-contenido {
+  width: 100%;
+  max-width: none;
+  margin: 0 auto;
+  padding: clamp(16px, 3vw, 44px);
+}
+
+.portal-acceso {
+  display: grid;
+  gap: 14px;
+  padding: clamp(20px, 4vw, 56px);
+  border: 1px solid #b8d8ed;
+  border-radius: 14px;
+  background: #eaf5fc;
+}
+
+.portal .portal-acceso h1 {
+  margin: 0;
+  color: #102a43;
+  font-size: clamp(1.8rem, 4vw, 3.25rem);
+  line-height: 1.15;
+}
+
+.portal-acceso > p { max-width: 68ch; }
+.portal-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
+
+.portal .portal-boton {
+  display: inline-flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 20px;
+  border: 0;
+  border-radius: 8px;
+  background: #125e8d;
+  color: white;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.portal .portal-boton:hover { background: #104e76; }
+.portal .portal-boton:disabled { opacity: .65; cursor: wait; }
+.portal-enlace, .portal-guia a { color: #125e8d; font-weight: 600; text-underline-offset: 3px; }
+.portal-contenido :focus-visible { outline: 3px solid #125e8d; outline-offset: 3px; }
+
+.portal-modulos { margin-top: clamp(28px, 4vw, 48px); }
+.portal-modulos h2 { margin-bottom: 14px; }
+.portal-tarjetas { display: grid; gap: 12px; }
+
+.portal-tarjetas .module {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 104px;
+  padding: 16px clamp(16px, 3vw, 32px);
+  border-top: 1px solid #ccd6da;
+  border-left: 5px solid var(--accent);
+  background: white;
+}
+
+.portal-tarjetas .module h3 { margin: 0 0 4px; font: inherit; font-size: 1.2rem; font-weight: 700; }
+.portal-tarjetas .module p { font-size: 1rem; }
+.portal-tarjetas .module > span { flex: none; color: #125e8d; font-size: 1.45rem; }
+
+.portal .portal-ingreso { max-width: 580px; }
+.portal-ingreso form {
+  display: grid;
+  gap: 14px;
+  padding: clamp(16px, 4vw, 32px);
+  border: 1px solid #ccd6da;
+  border-radius: 12px;
+  background: white;
+}
+
+.portal-ingreso form h1 { margin: 0; font-size: clamp(1.65rem, 5vw, 2.35rem); line-height: 1.2; }
+.portal-ingreso form label, .portal-campo { display: grid; gap: 6px; }
+.portal-ingreso form label { font-weight: 600; }
+.portal-ingreso form input {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 12px;
+  border: 1px solid #8498a8;
+  border-radius: 7px;
+  font: inherit;
+}
+
+.portal-ingreso form small { color: var(--secondary); font-weight: 400; }
+.portal-ingreso #login-error { color: #a11d26; font-weight: 600; }
+.portal-ingreso #login-error:empty { margin-top: -14px; }
+.portal-ingreso nav { display: flex; flex-wrap: wrap; gap: 10px 20px; margin-top: 18px; }
+
+.portal .portal-guia { max-width: 1120px; }
+.guia-indice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  padding: 14px 0;
+}
+
+.guia-seccion {
+  display: grid;
+  gap: 12px;
+  margin-top: 18px;
+  padding: clamp(16px, 3vw, 32px);
+  border: 1px solid #ccd6da;
+  border-radius: 12px;
+  background: white;
+}
+
+.guia-seccion h2, .guia-seccion h3 { margin: 0; }
+.guia-seccion ol, .guia-seccion ul { margin: 0; padding-inline-start: 1.4rem; }
+.guia-seccion li + li { margin-top: 8px; }
+.guia-roles { display: grid; gap: 10px; }
+.guia-roles dt { font-weight: 700; }
+.guia-roles dd { margin: 2px 0 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .portal-tarjetas .module { transition: none; }
+  .portal-tarjetas .module:hover, .portal-tarjetas .module:focus-visible { transform: none; }
+}
