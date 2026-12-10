@@ -115,12 +115,10 @@ document.addEventListener('DOMContentLoaded',()=>run(async()=>{
    if(!datos.solicitantes.length)ayuda.textContent='No hay solicitantes activos. Un administrador debe registrar al menos uno.';
    else if(!datos.unidades.length){
     ayuda.textContent=!d.ejemplares?'No hay ejemplares físicos registrados. Crear una ficha no crea sus unidades: agregalas en Herramientas → Ejemplares / QR.':`No hay ejemplares disponibles: ${d.pendientes} pendientes de revisión, ${d.prestados} prestados, ${d.en_reparacion} en reparación y ${d.baja} de baja.`;
-   }else ayuda.textContent=`${datos.unidades.length} ejemplar(es) disponible(s). Elegí el solicitante y escaneá cada QR. También podés seleccionar las unidades de la lista con Ctrl o Cmd. La cantidad se calcula según la selección.`;
-   if(datos.unidades.length){
-    ayuda.textContent=datos.unidades.length+' disponibles de '+d.ejemplares+' ejemplares físicos. Pendientes: '+d.pendientes+' · Prestados: '+d.prestados+' · En reparación: '+d.en_reparacion+' · De baja: '+d.baja+'.';
+   }else{
+    ayuda.textContent=`${d.disponibles} de ${d.ejemplares} ejemplares disponibles. Pendientes: ${d.pendientes} · Prestados: ${d.prestados} · En reparación: ${d.en_reparacion} · De baja: ${d.baja}.`;
    }
    ayuda.append(' Los insumos por cantidad se entregan mediante un egreso de stock.');
-   }else ayuda.textContent=`${datos.unidades.length} ejemplar(es) disponible(s). Elegí el solicitante y escaneá cada QR. También podés seleccionar las unidades de la lista con un clic. La cantidad se calcula según la selección.`;
    if(datos.revision.length)acciones.append(action('Revisar ejemplares pendientes',revisarEjemplar,'btn-secondary'));
    if(puede('objetos.ver'))acciones.append(action('Abrir Herramientas',()=>location.assign('herramientas.html'),'btn-secondary'));
    if(puede('objetos.ver'))acciones.append(action('Abrir Insumos',()=>location.assign('insumos.html'),'btn-secondary'));
@@ -145,28 +143,18 @@ document.addEventListener('DOMContentLoaded',()=>run(async()=>{
   const visibles=prestamos.filter(p=>[p.solicitante,p.item,p.detalle_objeto_id,p.detalle_id,p.estado].some(v=>String(v??'').toLocaleLowerCase().includes(q)));
   visibles.forEach(p=>{
    const tr=document.createElement('tr');
-   [p.solicitante,p.item+' · '+p.detalle_objeto_id,'1 u.',p.fechaPrestamo,p.fechaPrevista,p.observaciones||'Sin comentarios',p.estado].forEach((value,i)=>{const td=document.createElement('td');if(i===6){const badge=document.createElement('span');badge.className='badge';badge.textContent=value;td.append(badge);}else td.textContent=value;tr.append(td);});
-   const td=document.createElement('td');
-   if(p.estado==='devuelto')td.textContent='Devuelto';else if(puede('prestamos.devolver')){
-    const btn=action('Devolver',async()=>{
-     btn.disabled=true;
-     try{await devolverUnidad(p.detalle_id);td.textContent='Devuelto';await refrescarDespues('Devolución registrada.');}
-     catch(e){informar(e.message,'error');throw e;}
-     finally{btn.disabled=false;}
-    },'btn-sm');btn.dataset.detalleId=p.detalle_id;td.append(btn);
-   }
-   tr.append(td);historial.append(tr);
    const idUnidad=p.detalle_objeto_id??p.detalle_id??'—';
    const fechaDev=p.fechaDevolucion??p.fecha_devolucion??p.devuelto_en??p.fecha_devuelto??null;
    const estaDevuelto=String(p.estado??'').toLocaleLowerCase()==='devuelto';
    [
-    {texto:idUnidad,label:'ID'},
     {texto:p.solicitante,label:'Solicitante'},
-    {texto:p.item,label:'Ítem'},
+    {texto:p.item+' · '+idUnidad,label:'Ítem'},
     {texto:'1 u.',label:'Cant.'},
+    {texto:p.fechaPrestamo,label:'Fecha préstamo'},
+    {texto:p.fechaPrevista,label:'Devolución prevista'},
     {texto:p.observaciones||'Sin comentarios',label:'Observaciones'},
     {texto:p.estado,label:'Estado',esBadge:true},
-    {texto:estaDevuelto?(fechaDev||'Registrada'):'Pendiente',label:'Fecha devolución'}
+    {texto:estaDevuelto?(fechaDev||'Registrada'):'Pendiente',label:'Devolución efectiva'}
    ].forEach(c=>{
     const td=document.createElement('td');
     td.dataset.label=c.label;
@@ -201,13 +189,11 @@ document.addEventListener('DOMContentLoaded',()=>run(async()=>{
    }
    historial.append(tr);
   });
-  if(!visibles.length){const td=historial.insertRow().insertCell();td.colSpan=8;td.textContent='Sin registros';}
-  if(!visibles.length){const td=historial.insertRow().insertCell();td.colSpan=puedeDevolver?8:7;td.textContent='Sin registros';}
+  if(!visibles.length){const td=historial.insertRow().insertCell();td.colSpan=puedeDevolver?9:8;td.textContent='Sin registros';}
  }
  async function cargarPrestamos(){
   try{prestamos=await listarPrestamos();renderizarPrestamos();}
-  catch(e){historial.replaceChildren();const td=historial.insertRow().insertCell();td.colSpan=8;td.textContent='No se pudo cargar el historial: '+e.message;throw e;}
-  catch(e){historial.replaceChildren();const td=historial.insertRow().insertCell();td.colSpan=8;td.textContent='No se pudo cargar el historial: '+e.message;throw e;}
+  catch(e){historial.replaceChildren();const td=historial.insertRow().insertCell();td.colSpan=puede('prestamos.devolver')?9:8;td.textContent='No se pudo cargar el historial: '+e.message;throw e;}
  }
  async function refrescarDespues(confirmacion){
   const resultados=await Promise.allSettled([cargarPrestamos(),cargarOpciones()]);
