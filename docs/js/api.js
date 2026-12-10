@@ -30,12 +30,13 @@ async function devolverUnidad(detalle_id){return api('prestamos',{metodo:'PUT',d
 async function guardarUsuario(datos){return api('usuarios',{metodo:datos.id?'PUT':'POST',datos});}
 async function eliminarUsuario(id){return api('usuarios',{metodo:'DELETE',datos:{id}});}
 
-// Los lectores de teclado pueden entregar la URL con parámetros en mayúsculas.
+// Las etiquetas pueden traer una ruta de ficha o un enlace completo con parámetros en mayúsculas.
 function codigoDesdeEtiqueta(lectura) {
  const texto=String(lectura??'').trim();
- if(!/^https?:\/\//i.test(texto))return texto;
+ const esEnlace=/^https?:\/\//i.test(texto)||/^(?:[^?#]*\/)?qr[.]html[?#]/i.test(texto);
+ if(!esEnlace)return texto;
  const valores=new Map();
- for(const [nombre,valor] of new URL(texto).searchParams){
+ for(const [nombre,valor] of new URL(texto,location.href).searchParams){
   valores.set(nombre.toLowerCase(),valor);
  }
  for(const nombre of ['id','ejemplar_id','unidad','codigo','qr']){
