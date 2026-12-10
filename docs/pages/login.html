@@ -6,7 +6,7 @@
   <title>Ingresar | Escuela Técnica 10</title>
   <link rel="stylesheet" href="../style.css">
   <link rel="stylesheet" href="../css/menu.css?v=2">
-  <link rel="stylesheet" href="../css/portal.css">
+  <link rel="stylesheet" href="../css/portal.css?v=3">
   <script defer src="../js/app.js?v=2"></script>
   <script defer src="../js/api.js"></script>
   <script defer src="../js/login.js?v=2"></script>
@@ -20,14 +20,14 @@
 
       <div class="portal-campo">
         <label for="usuario">Usuario</label>
-        <input id="usuario" name="id" required autocomplete="username" maxlength="160" aria-describedby="ayuda-usuario">
+        <input id="usuario" name="id" type="text" required autocomplete="username" maxlength="160" aria-describedby="ayuda-usuario">
         <small id="ayuda-usuario">Ingresá tu ID de usuario o tu alias exacto.</small>
       </div>
 
-      <label for="clave">
-        Contraseña
+      <div class="portal-campo">
+        <label for="clave">Contraseña</label>
         <input id="clave" name="clave" type="password" required autocomplete="current-password" maxlength="200">
-      </label>
+      </div>
 
       <p id="login-error" role="alert"></p>
       <button class="portal-boton" type="submit">Ingresar</button>

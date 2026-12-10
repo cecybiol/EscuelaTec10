@@ -83,7 +83,8 @@ body.portal {
 
 .portal .portal-ingreso { max-width: 580px; }
 .portal-ingreso form {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: 14px;
   padding: clamp(16px, 4vw, 32px);
   border: 1px solid #ccd6da;
@@ -92,11 +93,11 @@ body.portal {
 }
 
 .portal-ingreso form h1 { margin: 0; font-size: clamp(1.65rem, 5vw, 2.35rem); line-height: 1.2; }
-.portal-ingreso form label, .portal-campo { display: grid; gap: 6px; }
+.portal-ingreso .portal-campo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
 .portal-ingreso form label { font-weight: 600; }
-.portal-ingreso form input {
+.portal-ingreso .portal-campo input {
   width: 100%;
-  min-height: 46px;
+  height: 46px;
   padding: 10px 12px;
   border: 1px solid #8498a8;
   border-radius: 7px;
